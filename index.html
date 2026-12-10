@@ -1,0 +1,2292 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OptiLab — Exerciseur d'optique géométrique</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+    };
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      color-scheme: light;
+      --bg-app: #f1f5f9;
+      --bg-surface: #ffffff;
+      --bg-surface-muted: #f8fafc;
+      --border-subtle: #e2e8f0;
+      --text-main: #0f172a;
+      --text-muted: #64748b;
+      --range-track: #e2e8f0;
+      --range-thumb-bg: #4f46e5;
+      --range-thumb-border: #ffffff;
+      --scroll-thumb: #cbd5e1;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) {
+        color-scheme: dark;
+        --bg-app: #020617;
+        --bg-surface: #0f172a;
+        --bg-surface-muted: #1e293b;
+        --border-subtle: #334155;
+        --text-main: #f1f5f9;
+        --text-muted: #94a3b8;
+        --range-track: #334155;
+        --range-thumb-bg: #818cf8;
+        --range-thumb-border: #0f172a;
+        --scroll-thumb: #475569;
+      }
+    }
+    :root[data-theme="dark"] {
+      color-scheme: dark;
+      --bg-app: #020617;
+      --bg-surface: #0f172a;
+      --bg-surface-muted: #1e293b;
+      --border-subtle: #334155;
+      --text-main: #f1f5f9;
+      --text-muted: #94a3b8;
+      --range-track: #334155;
+      --range-thumb-bg: #818cf8;
+      --range-thumb-border: #0f172a;
+      --scroll-thumb: #475569;
+    }
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: var(--bg-app);
+      color: var(--text-main);
+    }
+    .font-mono {
+      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+    }
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 6px;
+      border-radius: 9999px;
+      background: var(--range-track);
+      outline: none;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 9999px;
+      background: var(--range-thumb-bg);
+      border: 2px solid var(--range-thumb-border);
+      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.35);
+      cursor: pointer;
+    }
+    input[type="range"]::-moz-range-thumb {
+      width: 18px;
+      height: 18px;
+      border-radius: 9999px;
+      background: var(--range-thumb-bg);
+      border: 2px solid var(--range-thumb-border);
+      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.35);
+      cursor: pointer;
+    }
+    .canvas-container {
+      touch-action: none;
+    }
+    .pills-scroll::-webkit-scrollbar {
+      height: 5px;
+    }
+    .pills-scroll::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .pills-scroll::-webkit-scrollbar-thumb {
+      background: var(--scroll-thumb);
+      border-radius: 9999px;
+    }
+  </style>
+</head>
+<body class="bg-slate-100 dark:bg-slate-950 text-slate-900 dark:text-slate-100 min-h-screen flex flex-col transition-colors duration-200">
+
+  <!-- En-tête principal -->
+  <header class="bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 sticky top-0 z-20 transition-colors">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-xl bg-indigo-600 dark:bg-indigo-500 text-white flex items-center justify-center shadow-sm">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 12h18M12 3v18M4 5l8 7 8 5" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-base sm:text-lg font-bold tracking-tight text-slate-900 dark:text-slate-100 leading-tight">OptiLab</h1>
+          <p class="text-xs text-slate-500 dark:text-slate-400">Optique géométrique</p>
+        </div>
+        <div class="hidden sm:inline-flex items-center px-2.5 py-1 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-[11px] font-mono text-slate-600 dark:text-slate-300 ml-1">
+          c = 3,00 × 10⁸ m/s
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2 sm:gap-3">
+        <div class="px-3 py-1.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-medium text-slate-700 dark:text-slate-200">
+          Score : <span id="scoreDisplay" class="font-mono font-bold text-indigo-600 dark:text-indigo-400">0 / 0</span>
+        </div>
+
+        <!-- Bouton et menu déroulant de sélection du thème (Auto OS par défaut) -->
+        <div id="themeDropdown" class="relative">
+          <button
+            id="themeMenuBtn"
+            type="button"
+            aria-haspopup="true"
+            aria-expanded="false"
+            class="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 px-3 py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200 focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 transition-colors"
+          >
+            <svg class="w-3.5 h-3.5 text-slate-500 dark:text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
+            </svg>
+            <span>Thème</span>
+            <svg class="w-3.5 h-3.5 text-slate-400 dark:text-slate-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+            </svg>
+          </button>
+
+          <div
+            id="themeMenu"
+            role="menu"
+            aria-labelledby="themeMenuBtn"
+            class="hidden absolute right-0 mt-1.5 w-40 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-lg py-1 z-30"
+          >
+            <button type="button" role="menuitemradio" data-theme-choice="auto" class="theme-option w-full px-3 py-2 text-left text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 flex items-center justify-between transition-colors">
+              <span>Auto (OS)</span>
+              <span class="theme-check text-indigo-600 dark:text-indigo-400 font-bold hidden">✓</span>
+            </button>
+            <button type="button" role="menuitemradio" data-theme-choice="light" class="theme-option w-full px-3 py-2 text-left text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 flex items-center justify-between transition-colors">
+              <span>Clair</span>
+              <span class="theme-check text-indigo-600 dark:text-indigo-400 font-bold hidden">✓</span>
+            </button>
+            <button type="button" role="menuitemradio" data-theme-choice="dark" class="theme-option w-full px-3 py-2 text-left text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 flex items-center justify-between transition-colors">
+              <span>Sombre</span>
+              <span class="theme-check text-indigo-600 dark:text-indigo-400 font-bold hidden">✓</span>
+            </button>
+          </div>
+        </div>
+
+        <button id="resetSessionBtn" type="button" class="px-3 py-1.5 rounded-xl bg-white dark:bg-slate-800 hover:bg-rose-50 dark:hover:bg-rose-950/60 text-slate-600 dark:text-slate-300 hover:text-rose-700 dark:hover:text-rose-300 border border-slate-200 dark:border-slate-700 hover:border-rose-200 dark:hover:border-rose-800 text-xs font-semibold transition-colors">
+          Réinitialiser
+        </button>
+      </div>
+    </div>
+
+    <!-- Barre de filtres personnalisables -->
+    <div class="border-t border-slate-100 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-900/70">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 py-2.5 flex flex-wrap items-center gap-3 text-xs">
+        <div class="flex items-center gap-2">
+          <label for="topicFilter" class="font-semibold text-slate-600 dark:text-slate-300">Sujet :</label>
+          <select id="topicFilter" class="rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-2.5 py-1.5 text-xs font-medium text-slate-800 dark:text-slate-100 focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20">
+            <option value="random">Aléatoire (tous les sujets)</option>
+            <option value="refraction">Réfraction simple</option>
+            <option value="rti">Réflexion totale interne</option>
+            <option value="critical">Angle critique</option>
+            <option value="speed">Vitesse de la lumière</option>
+          </select>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <label for="difficultyFilter" class="font-semibold text-slate-600 dark:text-slate-300">Difficulté :</label>
+          <select id="difficultyFilter" class="rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-2.5 py-1.5 text-xs font-medium text-slate-800 dark:text-slate-100 focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20">
+            <option value="random">Aléatoire</option>
+            <option value="1">★☆☆ Facile</option>
+            <option value="2">★★☆ Intermédiaire</option>
+            <option value="3">★★★ Avancé</option>
+          </select>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <span class="font-semibold text-slate-600 dark:text-slate-300">Format :</span>
+          <div class="inline-flex rounded-lg bg-slate-200/75 dark:bg-slate-800 p-0.5 border border-slate-300/70 dark:border-slate-700" role="group" aria-label="Format d'affichage">
+            <button type="button" data-format="random" class="format-btn px-2.5 py-1 rounded-md font-semibold bg-white dark:bg-slate-700 text-indigo-700 dark:text-indigo-300 shadow-sm transition-all">Aléatoire</button>
+            <button type="button" data-format="schema" class="format-btn px-2.5 py-1 rounded-md font-medium text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition-all">Schéma</button>
+            <button type="button" data-format="text" class="format-btn px-2.5 py-1 rounded-md font-medium text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition-all">Texte</button>
+          </div>
+        </div>
+
+        <div class="sm:hidden ml-auto">
+          <span class="inline-flex items-center px-2 py-0.5 rounded-md bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-[11px] font-mono text-slate-600 dark:text-slate-300">
+            c = 3,00 × 10⁸ m/s
+          </span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Barre de navigation de session (historique localStorage) -->
+  <nav class="bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 transition-colors" aria-label="Navigation dans la session">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-2.5 flex flex-wrap items-center gap-2.5">
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button id="prevQuestionBtn" type="button" class="px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 disabled:opacity-40 disabled:cursor-not-allowed text-xs font-semibold text-slate-700 dark:text-slate-200 transition-colors">
+          ← Précédente
+        </button>
+        <button id="nextQuestionBtn" type="button" class="px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 disabled:opacity-40 disabled:cursor-not-allowed text-xs font-semibold text-slate-700 dark:text-slate-200 transition-colors">
+          Suivante →
+        </button>
+      </div>
+
+      <!-- Bandeau déroulant de pastilles cliquables -->
+      <div id="questionPills" class="pills-scroll flex-1 min-w-[140px] flex items-center gap-1.5 overflow-x-auto py-1"></div>
+
+      <button id="newQuestionBtn" type="button" class="shrink-0 px-3.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 dark:bg-indigo-500 dark:hover:bg-indigo-600 text-white text-xs font-semibold shadow-sm transition-colors">
+        + Nouvelle question
+      </button>
+    </div>
+  </nav>
+
+  <!-- Contenu principal -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-5">
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+
+      <!-- Colonne gauche : Schéma interactif + Énoncé -->
+      <section class="lg:col-span-7 flex flex-col gap-4">
+        <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden transition-colors">
+          <div class="px-5 py-3.5 border-b border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2 bg-slate-50/70 dark:bg-slate-800/60">
+            <div class="flex flex-wrap items-center gap-2">
+              <span id="problemNumberLabel" class="text-sm font-bold text-slate-900 dark:text-slate-100">Question #1</span>
+              <span id="problemModeBadge" class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-indigo-50 dark:bg-indigo-950/70 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800">Schéma</span>
+              <span id="difficultyBadge" class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-amber-50 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800">★☆☆ Facile</span>
+            </div>
+            <span id="drawingInstruction" class="hidden text-xs font-medium text-slate-600 dark:text-slate-300">
+              Clique ou glisse sur le schéma pour tracer le rayon manquant
+            </span>
+          </div>
+
+          <!-- Placeholder en mode Texte avant validation -->
+          <div id="textModePlaceholder" class="hidden px-6 py-14 text-center bg-slate-50/50 dark:bg-slate-900/60">
+            <div class="w-12 h-12 mx-auto mb-3 rounded-2xl bg-indigo-50 dark:bg-indigo-950/70 border border-indigo-100 dark:border-indigo-800 text-indigo-600 dark:text-indigo-400 flex items-center justify-center">
+              <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+              </svg>
+            </div>
+            <p class="text-sm font-semibold text-slate-800 dark:text-slate-100">Problème en mode Texte</p>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mt-1 max-w-sm mx-auto">
+              Lis attentivement l'énoncé ci-dessous et calcule la valeur demandée. Le schéma complet s'affichera après validation.
+            </p>
+          </div>
+
+          <!-- Zone Canvas -->
+          <div id="canvasWrapper" class="relative bg-white dark:bg-slate-950">
+            <div id="canvasHeaderOverlay" class="hidden px-4 py-2 bg-emerald-50 dark:bg-emerald-950/60 border-b border-emerald-200 dark:border-emerald-800 text-xs font-semibold text-emerald-800 dark:text-emerald-300 flex items-center justify-between">
+              <span>Schéma de la solution</span>
+              <span id="canvasOverlayLegend" class="text-emerald-600 dark:text-emerald-400 font-normal">Rayon exact illustré en vert</span>
+            </div>
+            <div class="canvas-container relative w-full aspect-[4/3] sm:aspect-[16/11] max-h-[500px] select-none">
+              <canvas id="opticsCanvas" class="w-full h-full block cursor-crosshair"></canvas>
+            </div>
+          </div>
+
+          <!-- Barre d'outils du schéma -->
+          <div id="canvasToolsBar" class="hidden px-5 py-3 bg-slate-50 dark:bg-slate-800/70 border-t border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="text-xs font-semibold text-slate-600 dark:text-slate-300">Arc sur ton tracé :</span>
+              <div class="inline-flex rounded-lg bg-slate-200/80 dark:bg-slate-900 p-0.5 border border-slate-300/80 dark:border-slate-700 text-[11px]" role="group" aria-label="Référence de l'angle tracé">
+                <button type="button" data-drawref="normal" class="draw-ref-btn px-2.5 py-1 rounded-md font-semibold bg-white dark:bg-slate-700 text-indigo-700 dark:text-indigo-300 shadow-sm transition-all">Normale</button>
+                <button type="button" data-drawref="dioptre" class="draw-ref-btn px-2.5 py-1 rounded-md font-medium text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition-all">Dioptre</button>
+              </div>
+            </div>
+            <button id="clearRayBtn" type="button" class="text-xs font-semibold text-rose-600 dark:text-rose-400 hover:text-rose-700 dark:hover:text-rose-300 px-3 py-1 rounded-lg bg-rose-50 dark:bg-rose-950/60 hover:bg-rose-100 dark:hover:bg-rose-950 border border-rose-200 dark:border-rose-800 transition-colors">
+              Effacer le rayon
+            </button>
+          </div>
+        </div>
+
+        <!-- Carte Énoncé -->
+        <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm p-5 transition-colors">
+          <h2 class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-2">Énoncé</h2>
+          <p id="problemPrompt" class="text-sm sm:text-[15px] leading-relaxed text-slate-800 dark:text-slate-200"></p>
+        </div>
+      </section>
+
+      <!-- Colonne droite : Réponse et Correction -->
+      <section class="lg:col-span-5 flex flex-col gap-4">
+
+        <!-- Carte Réponse -->
+        <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm p-5 transition-colors">
+          <div class="flex items-center justify-between gap-2 mb-4">
+            <h2 class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Ta réponse</h2>
+            <span id="syncBadge" class="hidden inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-indigo-50 dark:bg-indigo-950/70 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800">
+              <span class="w-1.5 h-1.5 rounded-full bg-indigo-500 dark:bg-indigo-400"></span>
+              <span>Synchronisé avec le schéma</span>
+            </span>
+          </div>
+
+          <form id="answerForm" class="space-y-4">
+            <!-- Sélecteur neutre de milieu (mode Texte pour rayon résultant) -->
+            <div id="mediumSelector" class="hidden space-y-2">
+              <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300">Dans quel milieu se trouve le rayon résultant ?</label>
+              <div class="grid grid-cols-2 gap-2.5">
+                <button type="button" data-medium="1" class="medium-btn p-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-center text-sm font-semibold text-slate-800 dark:text-slate-100 transition-all">
+                  Milieu 1
+                </button>
+                <button type="button" data-medium="2" class="medium-btn p-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-center text-sm font-semibold text-slate-800 dark:text-slate-100 transition-all">
+                  Milieu 2
+                </button>
+              </div>
+            </div>
+
+            <!-- Milieu déduit automatiquement du tracé (mode Schéma pour rayon résultant) -->
+            <div id="deducedMediumBox" class="hidden rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 px-3.5 py-2.5 flex items-center justify-between text-xs">
+              <span class="font-medium text-slate-600 dark:text-slate-300">Milieu déduit du tracé :</span>
+              <span id="deducedMediumValue" class="font-semibold text-slate-400 dark:text-slate-500">Non tracé</span>
+            </div>
+
+            <!-- Champ numérique unique -->
+            <div>
+              <label id="answerLabel" for="numericAnswer" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-2">
+                Valeur demandée :
+              </label>
+              <div class="relative flex items-center">
+                <input
+                  id="numericAnswer"
+                  type="text"
+                  inputmode="decimal"
+                  placeholder="Ex: 32,5"
+                  autocomplete="off"
+                  class="w-full rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 pl-4 pr-24 py-3 text-base font-mono font-semibold text-slate-900 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:bg-white dark:focus:bg-slate-800 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 transition-all"
+                />
+                <span id="answerUnit" class="absolute right-4 text-sm font-bold text-slate-500 dark:text-slate-400 pointer-events-none">°</span>
+              </div>
+              <p id="speedHint" class="hidden mt-1.5 text-[11px] text-slate-500 dark:text-slate-400">
+                Saisis le coefficient devant 10⁸ (ex. <span class="font-mono font-semibold">2,25</span> pour 2,25 × 10⁸ m/s, ou directement en m/s).
+              </p>
+              <p id="quadrantHint" class="hidden mt-1.5 text-xs text-indigo-600 dark:text-indigo-400 font-medium">
+                Clique sur le schéma pour placer le rayon dans le bon quadrant — ta valeur numérique est conservée.
+              </p>
+            </div>
+
+            <!-- Contrôles d'ajustement fin synchronisés (0.1° à 89.9°) -->
+            <div id="precisionControls" class="hidden space-y-2.5 pt-1">
+              <div class="flex items-center gap-3">
+                <input id="angleSlider" type="range" min="0.1" max="89.9" step="0.1" value="45" class="flex-1" aria-label="Ajuster l'angle du rayon" />
+              </div>
+              <div class="flex flex-wrap items-center justify-center gap-1.5">
+                <button type="button" data-delta="-5" class="nudge-btn px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-xs font-mono font-semibold text-slate-700 dark:text-slate-200 border border-slate-300 dark:border-slate-700 transition-colors">-5°</button>
+                <button type="button" data-delta="-1" class="nudge-btn px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-xs font-mono font-semibold text-slate-700 dark:text-slate-200 border border-slate-300 dark:border-slate-700 transition-colors">-1°</button>
+                <button type="button" data-delta="-0.1" class="nudge-btn px-2.5 py-1.5 rounded-lg bg-indigo-50 dark:bg-indigo-950/70 hover:bg-indigo-100 dark:hover:bg-indigo-900/70 text-xs font-mono font-semibold text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800 transition-colors">-0,1°</button>
+                <button type="button" data-delta="0.1" class="nudge-btn px-2.5 py-1.5 rounded-lg bg-indigo-50 dark:bg-indigo-950/70 hover:bg-indigo-100 dark:hover:bg-indigo-900/70 text-xs font-mono font-semibold text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800 transition-colors">+0,1°</button>
+                <button type="button" data-delta="1" class="nudge-btn px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-xs font-mono font-semibold text-slate-700 dark:text-slate-200 border border-slate-300 dark:border-slate-700 transition-colors">+1°</button>
+                <button type="button" data-delta="5" class="nudge-btn px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-xs font-mono font-semibold text-slate-700 dark:text-slate-200 border border-slate-300 dark:border-slate-700 transition-colors">+5°</button>
+              </div>
+            </div>
+
+            <!-- Message d'erreur inline -->
+            <div id="formError" class="hidden rounded-xl bg-rose-50 dark:bg-rose-950/60 border border-rose-200 dark:border-rose-800 px-3.5 py-2.5 text-xs font-medium text-rose-700 dark:text-rose-300"></div>
+
+            <!-- Boutons d'action -->
+            <div class="flex items-center gap-2.5 pt-1">
+              <button id="checkBtn" type="submit" class="flex-1 py-3 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 dark:bg-indigo-500 dark:hover:bg-indigo-600 text-white text-sm font-semibold shadow-sm transition-colors">
+                Valider
+              </button>
+              <button id="nextAfterCheckBtn" type="button" class="hidden flex-1 py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 dark:bg-emerald-500 dark:hover:bg-emerald-600 text-white text-sm font-semibold shadow-sm transition-colors">
+                + Nouvelle question
+              </button>
+            </div>
+          </form>
+        </div>
+
+        <!-- Carte Correction pédagogique (affichée uniquement après validation) -->
+        <div id="feedbackCard" class="hidden rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden transition-colors">
+          <div id="feedbackBanner" class="px-5 py-3.5 border-b flex items-center gap-3">
+            <div id="feedbackIcon" class="w-8 h-8 rounded-full flex items-center justify-center shrink-0"></div>
+            <div>
+              <h3 id="feedbackTitle" class="text-sm font-bold"></h3>
+              <p id="feedbackSubtitle" class="text-xs mt-0.5"></p>
+            </div>
+          </div>
+          <div class="p-5 space-y-4">
+            <div id="feedbackDetails" class="space-y-2 text-xs"></div>
+            <div class="pt-3 border-t border-slate-200 dark:border-slate-800">
+              <h4 class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-2.5">Démarche détaillée</h4>
+              <ol id="solutionSteps" class="space-y-2 text-xs sm:text-[13px] text-slate-700 dark:text-slate-300 list-decimal list-inside leading-relaxed"></ol>
+            </div>
+          </div>
+        </div>
+
+      </section>
+    </div>
+  </main>
+
+  <!-- Modale de confirmation de réinitialisation (sans confirm() natif) -->
+  <div id="resetModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 dark:bg-black/70 backdrop-blur-sm">
+    <div class="w-full max-w-sm rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 shadow-xl p-5 space-y-4">
+      <div class="flex items-start gap-3">
+        <div class="w-10 h-10 rounded-xl bg-rose-50 dark:bg-rose-950/70 border border-rose-200 dark:border-rose-800 text-rose-600 dark:text-rose-400 flex items-center justify-center shrink-0">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01M5.07 19h13.86c1.54 0 2.5-1.67 1.73-3L13.73 4c-.77-1.33-2.69-1.33-3.46 0L3.34 16c-.77 1.33.19 3 1.73 3z" />
+          </svg>
+        </div>
+        <div>
+          <h3 class="text-sm font-bold text-slate-900 dark:text-slate-100">Réinitialiser la session ?</h3>
+          <p class="text-xs text-slate-600 dark:text-slate-400 mt-1 leading-relaxed">
+            Toutes tes questions enregistrées, tes réponses et ton score seront effacés. Une nouvelle session démarrera immédiatement.
+          </p>
+        </div>
+      </div>
+      <div class="flex items-center justify-end gap-2 pt-1">
+        <button id="cancelResetBtn" type="button" class="px-3.5 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-200 transition-colors">
+          Annuler
+        </button>
+        <button id="confirmResetBtn" type="button" class="px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold shadow-sm transition-colors">
+          Tout effacer
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // =========================================================================
+      // CONSTANTES & UTILITAIRES MATHÉMATIQUES
+      // =========================================================================
+      const STORAGE_KEY = 'optilab_session_v2';
+      const THEME_STORAGE_KEY = 'optilab_theme_pref';
+      const C_LIGHT = 3.0; // Vitesse de la lumière dans le vide (en 10^8 m/s)
+      const darkMediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
+
+      // Banque de milieux optiques réalistes
+      const MEDIA_POOL = [
+        { name: 'Air', n: 1.00 },
+        { name: 'Eau', n: 1.33 },
+        { name: 'Éthanol', n: 1.36 },
+        { name: 'Huile végétale', n: 1.47 },
+        { name: 'Plexiglas', n: 1.49 },
+        { name: 'Verre crown', n: 1.52 },
+        { name: 'Quartz', n: 1.54 },
+        { name: 'Verre flint', n: 1.62 },
+        { name: 'Verre dense', n: 1.75 },
+        { name: 'Zircone', n: 2.15 },
+        { name: 'Diamant', n: 2.42 },
+      ];
+
+      function randInt(min, max) {
+        return Math.floor(Math.random() * (max - min + 1)) + min;
+      }
+
+      function randChoice(arr) {
+        return arr[Math.floor(Math.random() * arr.length)];
+      }
+
+      function degToRad(deg) {
+        return (deg * Math.PI) / 180;
+      }
+
+      function radToDeg(rad) {
+        return (rad * 180) / Math.PI;
+      }
+
+      function roundTo(val, decimals) {
+        const f = Math.pow(10, decimals);
+        return Math.round(val * f) / f;
+      }
+
+      function clamp(val, min, max) {
+        return Math.min(max, Math.max(min, val));
+      }
+
+      function fmtFr(val, decimals) {
+        return Number(val).toFixed(decimals).replace('.', ',');
+      }
+
+      function toRefAngle(angleNormal, ref) {
+        return ref === 'dioptre' ? roundTo(90 - angleNormal, 1) : roundTo(angleNormal, 1);
+      }
+
+      function fromRefAngle(angleVal, ref) {
+        return ref === 'dioptre' ? roundTo(90 - angleVal, 1) : roundTo(angleVal, 1);
+      }
+
+      function refLabel(ref) {
+        return ref === 'dioptre' ? 'par rapport au dioptre' : 'par rapport à la normale';
+      }
+
+      function parseNumericInput(str) {
+        if (typeof str !== 'string') return NaN;
+        const cleaned = str.trim().replace(/\s+/g, '').replace(',', '.');
+        if (!cleaned) return NaN;
+        const num = Number(cleaned);
+        return Number.isFinite(num) ? num : NaN;
+      }
+
+      function normalizeSpeedInput(rawVal) {
+        // Si l'élève saisit directement en m/s (ex: 225000000 ou 2.25e8), convertir en 10^8 m/s
+        if (rawVal >= 1e6) {
+          return rawVal / 1e8;
+        }
+        return rawVal;
+      }
+
+      function difficultyMeta(level) {
+        if (level === 1) {
+          return {
+            label: '★☆☆ Facile',
+            cls: 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800',
+          };
+        }
+        if (level === 2) {
+          return {
+            label: '★★☆ Intermédiaire',
+            cls: 'bg-amber-50 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 border-amber-200 dark:border-amber-800',
+          };
+        }
+        return {
+          label: '★★★ Avancé',
+          cls: 'bg-rose-50 dark:bg-rose-950/60 text-rose-800 dark:text-rose-300 border-rose-200 dark:border-rose-800',
+        };
+      }
+
+      function pickMediaPair(requireN1Greater) {
+        for (let attempt = 0; attempt < 60; attempt++) {
+          const m1 = randChoice(MEDIA_POOL);
+          const m2 = randChoice(MEDIA_POOL);
+          if (Math.abs(m1.n - m2.n) < 0.16) continue;
+          if (requireN1Greater && m1.n <= m2.n) continue;
+          if (!requireN1Greater && m1.n === m2.n) continue;
+          return [m1, m2];
+        }
+        return requireN1Greater
+          ? [{ name: 'Verre crown', n: 1.52 }, { name: 'Air', n: 1.00 }]
+          : [{ name: 'Air', n: 1.00 }, { name: 'Eau', n: 1.33 }];
+      }
+
+      // =========================================================================
+      // ÉTAT GLOBAL DE L'APPLICATION
+      // =========================================================================
+      const state = {
+        themePref: 'auto',    // 'auto' | 'light' | 'dark'
+        filters: {
+          topic: 'random',      // 'random' | 'refraction' | 'rti' | 'critical' | 'speed'
+          difficulty: 'random', // 'random' | '1' | '2' | '3'
+          format: 'random',     // 'random' | 'schema' | 'text'
+        },
+        questions: [],          // Historique des questions sérialisable dans localStorage
+        activeIndex: -1,
+        isDragging: false,
+      };
+
+      // =========================================================================
+      // RÉFÉRENCES DOM
+      // =========================================================================
+      const dom = {
+        scoreDisplay: document.getElementById('scoreDisplay'),
+        themeDropdown: document.getElementById('themeDropdown'),
+        themeMenuBtn: document.getElementById('themeMenuBtn'),
+        themeMenu: document.getElementById('themeMenu'),
+        themeOptionBtns: Array.from(document.querySelectorAll('.theme-option')),
+        resetSessionBtn: document.getElementById('resetSessionBtn'),
+        topicFilter: document.getElementById('topicFilter'),
+        difficultyFilter: document.getElementById('difficultyFilter'),
+        formatBtns: Array.from(document.querySelectorAll('.format-btn')),
+        prevQuestionBtn: document.getElementById('prevQuestionBtn'),
+        nextQuestionBtn: document.getElementById('nextQuestionBtn'),
+        questionPills: document.getElementById('questionPills'),
+        newQuestionBtn: document.getElementById('newQuestionBtn'),
+        problemNumberLabel: document.getElementById('problemNumberLabel'),
+        problemModeBadge: document.getElementById('problemModeBadge'),
+        difficultyBadge: document.getElementById('difficultyBadge'),
+        drawingInstruction: document.getElementById('drawingInstruction'),
+        textModePlaceholder: document.getElementById('textModePlaceholder'),
+        canvasWrapper: document.getElementById('canvasWrapper'),
+        canvasHeaderOverlay: document.getElementById('canvasHeaderOverlay'),
+        canvasOverlayLegend: document.getElementById('canvasOverlayLegend'),
+        canvas: document.getElementById('opticsCanvas'),
+        canvasToolsBar: document.getElementById('canvasToolsBar'),
+        drawRefBtns: Array.from(document.querySelectorAll('.draw-ref-btn')),
+        clearRayBtn: document.getElementById('clearRayBtn'),
+        problemPrompt: document.getElementById('problemPrompt'),
+        syncBadge: document.getElementById('syncBadge'),
+        answerForm: document.getElementById('answerForm'),
+        mediumSelector: document.getElementById('mediumSelector'),
+        mediumBtns: Array.from(document.querySelectorAll('.medium-btn')),
+        deducedMediumBox: document.getElementById('deducedMediumBox'),
+        deducedMediumValue: document.getElementById('deducedMediumValue'),
+        answerLabel: document.getElementById('answerLabel'),
+        numericAnswer: document.getElementById('numericAnswer'),
+        answerUnit: document.getElementById('answerUnit'),
+        speedHint: document.getElementById('speedHint'),
+        quadrantHint: document.getElementById('quadrantHint'),
+        precisionControls: document.getElementById('precisionControls'),
+        angleSlider: document.getElementById('angleSlider'),
+        nudgeBtns: Array.from(document.querySelectorAll('.nudge-btn')),
+        formError: document.getElementById('formError'),
+        checkBtn: document.getElementById('checkBtn'),
+        nextAfterCheckBtn: document.getElementById('nextAfterCheckBtn'),
+        feedbackCard: document.getElementById('feedbackCard'),
+        feedbackBanner: document.getElementById('feedbackBanner'),
+        feedbackIcon: document.getElementById('feedbackIcon'),
+        feedbackTitle: document.getElementById('feedbackTitle'),
+        feedbackSubtitle: document.getElementById('feedbackSubtitle'),
+        feedbackDetails: document.getElementById('feedbackDetails'),
+        solutionSteps: document.getElementById('solutionSteps'),
+        resetModal: document.getElementById('resetModal'),
+        cancelResetBtn: document.getElementById('cancelResetBtn'),
+        confirmResetBtn: document.getElementById('confirmResetBtn'),
+      };
+
+      const ctx = dom.canvas ? dom.canvas.getContext('2d') : null;
+
+      // =========================================================================
+      // GESTION DU THÈME CLAIR / SOMBRE (AUTO OS)
+      // =========================================================================
+      function isDarkTheme() {
+        if (state.themePref === 'dark') return true;
+        if (state.themePref === 'light') return false;
+        return darkMediaQuery.matches;
+      }
+
+      function applyTheme(redrawCanvas) {
+        const dark = isDarkTheme();
+        const root = document.documentElement;
+        root.classList.toggle('dark', dark);
+        root.setAttribute('data-theme', dark ? 'dark' : 'light');
+        dom.themeOptionBtns.forEach((btn) => {
+          const isSelected = btn.dataset.themeChoice === state.themePref;
+          btn.setAttribute('aria-checked', isSelected ? 'true' : 'false');
+          btn.classList.toggle('font-semibold', isSelected);
+          btn.classList.toggle('text-indigo-700', isSelected);
+          btn.classList.toggle('dark:text-indigo-300', isSelected);
+          const check = btn.querySelector('.theme-check');
+          if (check) check.classList.toggle('hidden', !isSelected);
+        });
+        if (redrawCanvas) {
+          resizeAndDrawCanvas();
+        }
+      }
+
+      function loadThemePreference() {
+        try {
+          const saved = localStorage.getItem(THEME_STORAGE_KEY);
+          if (saved === 'auto' || saved === 'light' || saved === 'dark') {
+            state.themePref = saved;
+          }
+        } catch (err) {}
+      }
+
+      function saveThemePreference() {
+        try {
+          localStorage.setItem(THEME_STORAGE_KEY, state.themePref);
+        } catch (err) {}
+      }
+
+      // =========================================================================
+      // PERSISTANCE LOCALSTORAGE
+      // =========================================================================
+      function getActiveEntry() {
+        if (state.activeIndex < 0 || state.activeIndex >= state.questions.length) return null;
+        return state.questions[state.activeIndex];
+      }
+
+      function saveSession() {
+        try {
+          const payload = {
+            filters: state.filters,
+            questions: state.questions,
+            activeIndex: state.activeIndex,
+          };
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+        } catch (err) {
+          // Ignore les quotas ou modes privés restrictifs
+        }
+      }
+
+      function loadSession() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return false;
+          const parsed = JSON.parse(raw);
+          if (!parsed || !Array.isArray(parsed.questions) || parsed.questions.length === 0) {
+            return false;
+          }
+          if (parsed.filters) {
+            state.filters.topic = parsed.filters.topic || 'random';
+            state.filters.difficulty = parsed.filters.difficulty || 'random';
+            state.filters.format = parsed.filters.format || 'random';
+          }
+          state.questions = parsed.questions;
+          state.activeIndex = clamp(
+            typeof parsed.activeIndex === 'number' ? parsed.activeIndex : 0,
+            0,
+            state.questions.length - 1
+          );
+          return true;
+        } catch (err) {
+          return false;
+        }
+      }
+
+      // =========================================================================
+      // GÉNÉRATEUR DE PROBLÈMES D'OPTIQUE GÉOMÉTRIQUE
+      // =========================================================================
+      function chooseAngleRef(difficulty) {
+        if (difficulty === 1) return 'normal';
+        if (difficulty === 2) return Math.random() < 0.45 ? 'dioptre' : 'normal';
+        return Math.random() < 0.65 ? 'dioptre' : 'normal';
+      }
+
+      function formatMediumGiven(idx, n, v, givenAs) {
+        if (givenAs === 'v') {
+          return `une vitesse de la lumière <strong>v<sub>${idx}</sub> = ${fmtFr(v, 2)} × 10⁸ m/s</strong>`;
+        }
+        return `un indice de réfraction <strong>n<sub>${idx}</sub> = ${fmtFr(n, 2)}</strong>`;
+      }
+
+      function generateProblem(filters) {
+        // 1. Format (Schéma ou Texte)
+        const mode =
+          filters.format === 'random'
+            ? Math.random() < 0.6 ? 'schema' : 'text'
+            : filters.format;
+
+        // 2. Difficulté (1, 2 ou 3)
+        const difficulty =
+          filters.difficulty === 'random'
+            ? randChoice([1, 2, 3])
+            : parseInt(filters.difficulty, 10);
+
+        // 3. Sujet
+        const topic =
+          filters.topic === 'random'
+            ? randChoice(['refraction', 'refraction', 'rti', 'critical', 'speed'])
+            : filters.topic;
+
+        // 4. Choix du sous-type de problème selon le sujet et la difficulté
+        let subType;
+        if (topic === 'refraction') {
+          if (difficulty === 1) {
+            subType = randChoice(['find_theta2', 'find_theta2', 'find_n2']);
+          } else if (difficulty === 2) {
+            subType = randChoice(['find_theta2', 'find_theta1', 'find_n2', 'find_n1']);
+          } else {
+            subType = randChoice(['find_theta1', 'find_n1', 'find_n2', 'find_theta2']);
+          }
+        } else if (topic === 'rti') {
+          subType = 'rti_result';
+        } else if (topic === 'critical') {
+          if (difficulty === 1) {
+            subType = 'find_theta_c';
+          } else if (difficulty === 2) {
+            subType = randChoice(['find_theta_c', 'find_n2_from_c', 'find_n1_from_c']);
+          } else {
+            subType = randChoice(['find_n1_from_c', 'find_n2_from_c', 'find_theta_c']);
+          }
+        } else {
+          // topic === 'speed' : trouver v1 ou v2, ou utiliser v pour trouver un angle
+          if (difficulty === 1) {
+            subType = randChoice(['find_v2', 'find_v1']);
+          } else if (difficulty === 2) {
+            subType = randChoice(['find_v2', 'find_v1', 'find_v2_from_c']);
+          } else {
+            subType = randChoice(['find_v1_from_c', 'find_v2_from_c', 'find_v2', 'find_v1']);
+          }
+        }
+
+        // Probabilité de donner un milieu connu sous forme de vitesse v (plutôt que n)
+        const speedGivenProb =
+          topic === 'speed' ? 0.5 : difficulty === 1 ? 0.0 : difficulty === 2 ? 0.35 : 0.6;
+
+        const incFromLeft = Math.random() < 0.75; // Incident généralement en haut à gauche (TL), parfois TR
+        const qInc = incFromLeft ? 'TL' : 'TR';
+        const qRefl = incFromLeft ? 'TR' : 'TL';
+        const qRefr = incFromLeft ? 'BR' : 'BL';
+
+        let m1, m2, n1, n2, v1, v2;
+        let m1Given = 'n';
+        let m2Given = 'n';
+        let theta1 = 30;
+        let theta2 = 20;
+        let thetaC = 45;
+
+        const refGiven = chooseAngleRef(difficulty);
+        const refAsked = chooseAngleRef(difficulty);
+
+        let prompt = '';
+        let answerLabel = '';
+        let answerKind = 'angle'; // 'angle' | 'index' | 'speed'
+        let answerRef = refAsked;
+        let expectedValue = 0;
+        let tolerance = 0.6;
+        let askMedium = false;
+        let expectedMedium = 2;
+        let needsDrawing = false;
+        let givenRays = [];
+        let expectedRay = null;
+        let unknownMedium = null; // 1 | 2 | null
+        let unknownKind = null;   // 'n' | 'v' | null
+        let phenomenonName = '';
+        let steps = [];
+
+        // ---- CAS A : RÉFRACTION SIMPLE OU RECHERCHE D'INDICE / VITESSE PAR SNELL ----
+        if (
+          subType === 'find_theta2' ||
+          subType === 'find_theta1' ||
+          subType === 'find_n1' ||
+          subType === 'find_n2' ||
+          subType === 'find_v1' ||
+          subType === 'find_v2'
+        ) {
+          [m1, m2] = pickMediaPair(false);
+          n1 = m1.n;
+          n2 = m2.n;
+          v1 = roundTo(C_LIGHT / n1, 2);
+          v2 = roundTo(C_LIGHT / n2, 2);
+
+          // Pour garder une cohérence numérique exacte avec les vitesses arrondies si données en v
+          if (subType !== 'find_n1' && subType !== 'find_v1' && Math.random() < speedGivenProb) {
+            m1Given = 'v';
+          }
+          if (subType !== 'find_n2' && subType !== 'find_v2' && Math.random() < speedGivenProb) {
+            m2Given = 'v';
+          }
+
+          // Recalculer avec n1/n2 effectifs pour cohérence
+          const effN1 = m1Given === 'v' ? C_LIGHT / v1 : n1;
+          const effN2 = m2Given === 'v' ? C_LIGHT / v2 : n2;
+
+          // Sélection sécurisée de theta1 garantissant une réfraction réaliste (8° <= theta2 <= 80°, sans NaN)
+          let maxT1 = 68;
+          if (effN1 > effN2) {
+            const tcEff = radToDeg(Math.asin(clamp(effN2 / effN1, 0, 1)));
+            maxT1 = Math.min(65, Math.floor(tcEff - 6));
+          }
+          const minT1 = 15;
+          let foundSafeAngles = false;
+          for (let attempt = 0; attempt < 40; attempt++) {
+            const candT1 = randInt(minT1, Math.max(minT1 + 2, maxT1));
+            const sinCand = (effN1 * Math.sin(degToRad(candT1))) / effN2;
+            if (sinCand > 0.14 && sinCand < 0.98) {
+              const candT2 = roundTo(radToDeg(Math.asin(sinCand)), 1);
+              if (candT2 >= 8 && candT2 <= 80 && Math.abs(candT1 - candT2) >= 2.5) {
+                theta1 = candT1;
+                theta2 = candT2;
+                foundSafeAngles = true;
+                break;
+              }
+            }
+          }
+          if (!foundSafeAngles) {
+            theta1 = Math.min(20, Math.max(12, maxT1));
+            const sinSafe = clamp((effN1 * Math.sin(degToRad(theta1))) / effN2, 0.14, 0.98);
+            theta2 = roundTo(radToDeg(Math.asin(sinSafe)), 1);
+          }
+
+          phenomenonName = 'Réfraction (Loi de Snell-Descartes)';
+
+          if (subType === 'find_theta2') {
+            const t1Disp = toRefAngle(theta1, refGiven);
+            const t2Disp = toRefAngle(theta2, refAsked);
+
+            answerKind = 'angle';
+            answerRef = refAsked;
+            expectedValue = t2Disp;
+            tolerance = 0.6;
+            askMedium = true;
+            expectedMedium = 2;
+            needsDrawing = mode === 'schema';
+
+            givenRays = [
+              { kind: 'incident', quadrant: qInc, angleNormal: theta1, angleRef: refGiven, showAngle: true },
+            ];
+            expectedRay = { kind: 'result', quadrant: qRefr, angleNormal: theta2, angleRef: refAsked };
+
+            prompt =
+              `Un rayon lumineux se propage dans le <strong>milieu 1</strong> (${formatMediumGiven(1, n1, v1, m1Given)}) ` +
+              `et atteint la surface de séparation avec le <strong>milieu 2</strong> (${formatMediumGiven(2, n2, v2, m2Given)}) ` +
+              `avec un angle de <strong>${fmtFr(t1Disp, 1)}°</strong> ${refLabel(refGiven)}. ` +
+              (mode === 'schema'
+                ? `Trace le rayon résultant sur le schéma et détermine son angle <strong>${refLabel(refAsked)}</strong>.`
+                : `Détermine dans quel milieu se trouve le rayon résultant ainsi que son angle <strong>${refLabel(refAsked)}</strong>.`);
+
+            answerLabel = `Angle du rayon résultant (${refLabel(refAsked)}) :`;
+
+            if (m1Given === 'v') {
+              steps.push(`On convertit la vitesse du milieu 1 en indice : n₁ = c / v₁ = 3,00 / ${fmtFr(v1, 2)} = <strong>${fmtFr(effN1, 2)}</strong>.`);
+            }
+            if (m2Given === 'v') {
+              steps.push(`On convertit la vitesse du milieu 2 en indice : n₂ = c / v₂ = 3,00 / ${fmtFr(v2, 2)} = <strong>${fmtFr(effN2, 2)}</strong>.`);
+            }
+            if (refGiven === 'dioptre') {
+              steps.push(`L'angle donné est mesuré par rapport au dioptre : θ₁ = 90° − ${fmtFr(t1Disp, 1)}° = <strong>${fmtFr(theta1, 1)}°</strong> par rapport à la normale.`);
+            }
+            const sinT2 = (effN1 * Math.sin(degToRad(theta1))) / effN2;
+            steps.push(`Loi de Snell-Descartes : sin(θ₂) = (n₁ / n₂) × sin(θ₁) = (${fmtFr(effN1, 2)} / ${fmtFr(effN2, 2)}) × sin(${fmtFr(theta1, 1)}°) = <strong>${fmtFr(sinT2, 4)}</strong>.`);
+            steps.push(`Comme sin(θ₂) ≤ 1, le rayon passe dans le <strong>milieu 2</strong> (réfraction) avec θ₂ = arcsin(${fmtFr(sinT2, 4)}) = <strong>${fmtFr(theta2, 1)}°</strong> par rapport à la normale.`);
+            if (refAsked === 'dioptre') {
+              steps.push(`Angle demandé par rapport au dioptre : α₂ = 90° − ${fmtFr(theta2, 1)}° = <strong>${fmtFr(t2Disp, 1)}°</strong>.`);
+            }
+          } else if (subType === 'find_theta1') {
+            const sinT1Exact = clamp((effN2 * Math.sin(degToRad(theta2))) / effN1, 0, 1);
+            theta1 = roundTo(radToDeg(Math.asin(sinT1Exact)), 1);
+            const t2Disp = toRefAngle(theta2, refGiven);
+            const t1Disp = toRefAngle(theta1, refAsked);
+
+            answerKind = 'angle';
+            answerRef = refAsked;
+            expectedValue = t1Disp;
+            tolerance = 0.6;
+            askMedium = false;
+            needsDrawing = mode === 'schema';
+
+            givenRays = [
+              { kind: 'result', quadrant: qRefr, angleNormal: theta2, angleRef: refGiven, showAngle: true },
+            ];
+            expectedRay = { kind: 'incident', quadrant: qInc, angleNormal: theta1, angleRef: refAsked };
+
+            prompt =
+              `Un rayon lumineux provient du <strong>milieu 1</strong> (${formatMediumGiven(1, n1, v1, m1Given)}) ` +
+              `et poursuit sa trajectoire dans le <strong>milieu 2</strong> (${formatMediumGiven(2, n2, v2, m2Given)}) ` +
+              `avec un angle de <strong>${fmtFr(t2Disp, 1)}°</strong> ${refLabel(refGiven)}. ` +
+              (mode === 'schema'
+                ? `Trace le rayon incident dans le milieu 1 et détermine son angle <strong>${refLabel(refAsked)}</strong>.`
+                : `Détermine l'angle du rayon incident dans le milieu 1 <strong>${refLabel(refAsked)}</strong>.`);
+
+            answerLabel = `Angle du rayon incident (${refLabel(refAsked)}) :`;
+
+            if (m1Given === 'v') {
+              steps.push(`Indice du milieu 1 : n₁ = c / v₁ = 3,00 / ${fmtFr(v1, 2)} = <strong>${fmtFr(effN1, 2)}</strong>.`);
+            }
+            if (m2Given === 'v') {
+              steps.push(`Indice du milieu 2 : n₂ = c / v₂ = 3,00 / ${fmtFr(v2, 2)} = <strong>${fmtFr(effN2, 2)}</strong>.`);
+            }
+            if (refGiven === 'dioptre') {
+              steps.push(`Conversion vers la normale : θ₂ = 90° − ${fmtFr(t2Disp, 1)}° = <strong>${fmtFr(theta2, 1)}°</strong>.`);
+            }
+            steps.push(`Loi de Snell-Descartes : sin(θ₁) = (n₂ / n₁) × sin(θ₂) = (${fmtFr(effN2, 2)} / ${fmtFr(effN1, 2)}) × sin(${fmtFr(theta2, 1)}°) = <strong>${fmtFr(sinT1Exact, 4)}</strong>.`);
+            steps.push(`Donc θ₁ = arcsin(${fmtFr(sinT1Exact, 4)}) = <strong>${fmtFr(theta1, 1)}°</strong> par rapport à la normale.`);
+            if (refAsked === 'dioptre') {
+              steps.push(`Par rapport au dioptre : α₁ = 90° − ${fmtFr(theta1, 1)}° = <strong>${fmtFr(t1Disp, 1)}°</strong>.`);
+            }
+          } else if (subType === 'find_n2' || subType === 'find_v2') {
+            const rawN2 = Math.max(1.0, (effN1 * Math.sin(degToRad(theta1))) / Math.sin(degToRad(theta2)));
+            const exactN2 = Math.max(1.0, roundTo(rawN2, 2));
+            const exactV2 = Math.min(C_LIGHT, roundTo(C_LIGHT / rawN2, 2));
+            const ref1 = refGiven;
+            const ref2 = difficulty === 3 ? (Math.random() < 0.5 ? 'dioptre' : 'normal') : refGiven;
+            const t1Disp = toRefAngle(theta1, ref1);
+            const t2Disp = toRefAngle(theta2, ref2);
+
+            const isSpeed = subType === 'find_v2';
+            answerKind = isSpeed ? 'speed' : 'index';
+            expectedValue = isSpeed ? exactV2 : exactN2;
+            tolerance = isSpeed ? 0.05 : 0.04;
+            unknownMedium = 2;
+            unknownKind = isSpeed ? 'v' : 'n';
+
+            givenRays = [
+              { kind: 'incident', quadrant: qInc, angleNormal: theta1, angleRef: ref1, showAngle: true },
+              { kind: 'result', quadrant: qRefr, angleNormal: theta2, angleRef: ref2, showAngle: true },
+            ];
+
+            prompt =
+              `Un rayon lumineux quitte le <strong>milieu 1</strong> (${formatMediumGiven(1, n1, v1, m1Given)}) ` +
+              `avec un angle de <strong>${fmtFr(t1Disp, 1)}°</strong> ${refLabel(ref1)} ` +
+              `et poursuit sa route dans le <strong>milieu 2</strong> avec un angle de <strong>${fmtFr(t2Disp, 1)}°</strong> ${refLabel(ref2)}. ` +
+              (isSpeed
+                ? `Calcule la <strong>vitesse de la lumière v₂</strong> dans le milieu 2.`
+                : `Calcule l'<strong>indice de réfraction n₂</strong> du milieu 2.`);
+
+            answerLabel = isSpeed
+              ? 'Vitesse de la lumière dans le milieu 2 (v₂) :'
+              : 'Indice de réfraction du milieu 2 (n₂) :';
+
+            if (m1Given === 'v') {
+              steps.push(`Indice du milieu 1 : n₁ = c / v₁ = 3,00 / ${fmtFr(v1, 2)} = <strong>${fmtFr(effN1, 2)}</strong>.`);
+            }
+            if (ref1 === 'dioptre') {
+              steps.push(`Angle incident par rapport à la normale : θ₁ = 90° − ${fmtFr(t1Disp, 1)}° = <strong>${fmtFr(theta1, 1)}°</strong>.`);
+            }
+            if (ref2 === 'dioptre') {
+              steps.push(`Angle dans le milieu 2 par rapport à la normale : θ₂ = 90° − ${fmtFr(t2Disp, 1)}° = <strong>${fmtFr(theta2, 1)}°</strong>.`);
+            }
+            steps.push(`Loi de Snell-Descartes : n₂ = n₁ × sin(θ₁) / sin(θ₂) = ${fmtFr(effN1, 2)} × sin(${fmtFr(theta1, 1)}°) / sin(${fmtFr(theta2, 1)}°) = <strong>${fmtFr(exactN2, 2)}</strong>.`);
+            if (isSpeed) {
+              steps.push(`Vitesse de la lumière dans le milieu 2 : v₂ = c / n₂ = (3,00 × 10⁸) / ${fmtFr(exactN2, 2)} = <strong>${fmtFr(exactV2, 2)} × 10⁸ m/s</strong>.`);
+            }
+          } else {
+            // find_n1 ou find_v1
+            const rawN1 = Math.max(1.0, (effN2 * Math.sin(degToRad(theta2))) / Math.sin(degToRad(theta1)));
+            const exactN1 = Math.max(1.0, roundTo(rawN1, 2));
+            const exactV1 = Math.min(C_LIGHT, roundTo(C_LIGHT / rawN1, 2));
+            const ref1 = refGiven;
+            const ref2 = difficulty === 3 ? (Math.random() < 0.5 ? 'dioptre' : 'normal') : refGiven;
+            const t1Disp = toRefAngle(theta1, ref1);
+            const t2Disp = toRefAngle(theta2, ref2);
+
+            const isSpeed = subType === 'find_v1';
+            answerKind = isSpeed ? 'speed' : 'index';
+            expectedValue = isSpeed ? exactV1 : exactN1;
+            tolerance = isSpeed ? 0.05 : 0.04;
+            unknownMedium = 1;
+            unknownKind = isSpeed ? 'v' : 'n';
+
+            givenRays = [
+              { kind: 'incident', quadrant: qInc, angleNormal: theta1, angleRef: ref1, showAngle: true },
+              { kind: 'result', quadrant: qRefr, angleNormal: theta2, angleRef: ref2, showAngle: true },
+            ];
+
+            prompt =
+              `Un rayon lumineux quitte un <strong>milieu 1</strong> inconnu avec un angle de <strong>${fmtFr(t1Disp, 1)}°</strong> ${refLabel(ref1)} ` +
+              `et poursuit sa trajectoire dans le <strong>milieu 2</strong> (${formatMediumGiven(2, n2, v2, m2Given)}) ` +
+              `avec un angle de <strong>${fmtFr(t2Disp, 1)}°</strong> ${refLabel(ref2)}. ` +
+              (isSpeed
+                ? `Calcule la <strong>vitesse de la lumière v₁</strong> dans le milieu 1.`
+                : `Calcule l'<strong>indice de réfraction n₁</strong> du milieu 1.`);
+
+            answerLabel = isSpeed
+              ? 'Vitesse de la lumière dans le milieu 1 (v₁) :'
+              : 'Indice de réfraction du milieu 1 (n₁) :';
+
+            if (m2Given === 'v') {
+              steps.push(`Indice du milieu 2 : n₂ = c / v₂ = 3,00 / ${fmtFr(v2, 2)} = <strong>${fmtFr(effN2, 2)}</strong>.`);
+            }
+            if (ref1 === 'dioptre') {
+              steps.push(`Angle dans le milieu 1 par rapport à la normale : θ₁ = 90° − ${fmtFr(t1Disp, 1)}° = <strong>${fmtFr(theta1, 1)}°</strong>.`);
+            }
+            if (ref2 === 'dioptre') {
+              steps.push(`Angle dans le milieu 2 par rapport à la normale : θ₂ = 90° − ${fmtFr(t2Disp, 1)}° = <strong>${fmtFr(theta2, 1)}°</strong>.`);
+            }
+            steps.push(`Loi de Snell-Descartes : n₁ = n₂ × sin(θ₂) / sin(θ₁) = ${fmtFr(effN2, 2)} × sin(${fmtFr(theta2, 1)}°) / sin(${fmtFr(theta1, 1)}°) = <strong>${fmtFr(exactN1, 2)}</strong>.`);
+            if (isSpeed) {
+              steps.push(`Vitesse de la lumière dans le milieu 1 : v₁ = c / n₁ = (3,00 × 10⁸) / ${fmtFr(exactN1, 2)} = <strong>${fmtFr(exactV1, 2)} × 10⁸ m/s</strong>.`);
+            }
+          }
+        }
+
+        // ---- CAS B : RÉFLEXION TOTALE INTERNE (NEUTRE AVANT VALIDATION) ----
+        else if (subType === 'rti_result') {
+          [m1, m2] = pickMediaPair(true);
+          n1 = m1.n;
+          n2 = m2.n;
+          v1 = roundTo(C_LIGHT / n1, 2);
+          v2 = roundTo(C_LIGHT / n2, 2);
+
+          if (Math.random() < speedGivenProb) m1Given = 'v';
+          if (Math.random() < speedGivenProb) m2Given = 'v';
+
+          const effN1 = m1Given === 'v' ? C_LIGHT / v1 : n1;
+          const effN2 = m2Given === 'v' ? C_LIGHT / v2 : n2;
+
+          // S'assurer que effN1 > effN2 avec marge pour un angle critique réaliste
+          thetaC = roundTo(radToDeg(Math.asin(Math.min(0.95, effN2 / effN1))), 1);
+          const minInc = Math.min(78, Math.ceil(thetaC + 4));
+          const maxInc = Math.max(minInc + 2, 82);
+          theta1 = randInt(minInc, maxInc);
+
+          const t1Disp = toRefAngle(theta1, refGiven);
+          const tResDisp = toRefAngle(theta1, refAsked);
+
+          phenomenonName = 'Réflexion totale interne (θ₁ > θc)';
+          answerKind = 'angle';
+          answerRef = refAsked;
+          expectedValue = tResDisp;
+          tolerance = 0.6;
+          askMedium = true;
+          expectedMedium = 1;
+          needsDrawing = mode === 'schema';
+
+          givenRays = [
+            { kind: 'incident', quadrant: qInc, angleNormal: theta1, angleRef: refGiven, showAngle: true },
+          ];
+          expectedRay = { kind: 'result', quadrant: qRefl, angleNormal: theta1, angleRef: refAsked };
+
+          prompt =
+            `Un rayon lumineux se propage dans le <strong>milieu 1</strong> (${formatMediumGiven(1, n1, v1, m1Given)}) ` +
+            `et atteint la surface de séparation avec le <strong>milieu 2</strong> (${formatMediumGiven(2, n2, v2, m2Given)}) ` +
+            `avec un angle de <strong>${fmtFr(t1Disp, 1)}°</strong> ${refLabel(refGiven)}. ` +
+            (mode === 'schema'
+              ? `Trace le rayon résultant sur le schéma et détermine son angle <strong>${refLabel(refAsked)}</strong>.`
+              : `Détermine dans quel milieu se trouve le rayon résultant ainsi que son angle <strong>${refLabel(refAsked)}</strong>.`);
+
+          answerLabel = `Angle du rayon résultant (${refLabel(refAsked)}) :`;
+
+          if (m1Given === 'v') {
+            steps.push(`Indice du milieu 1 : n₁ = c / v₁ = 3,00 / ${fmtFr(v1, 2)} = <strong>${fmtFr(effN1, 2)}</strong>.`);
+          }
+          if (m2Given === 'v') {
+            steps.push(`Indice du milieu 2 : n₂ = c / v₂ = 3,00 / ${fmtFr(v2, 2)} = <strong>${fmtFr(effN2, 2)}</strong>.`);
+          }
+          if (refGiven === 'dioptre') {
+            steps.push(`Conversion vers la normale : θ₁ = 90° − ${fmtFr(t1Disp, 1)}° = <strong>${fmtFr(theta1, 1)}°</strong>.`);
+          }
+          steps.push(`Comme n₁ > n₂, on calcule l'angle critique : θc = arcsin(n₂ / n₁) = arcsin(${fmtFr(effN2, 2)} / ${fmtFr(effN1, 2)}) = <strong>${fmtFr(thetaC, 1)}°</strong>.`);
+          steps.push(`Puisque θ₁ = ${fmtFr(theta1, 1)}° > θc (${fmtFr(thetaC, 1)}°), il y a <strong>réflexion totale interne</strong> : le rayon reste dans le <strong>milieu 1</strong>.`);
+          steps.push(`Par la loi de la réflexion, θr = θ₁ = <strong>${fmtFr(theta1, 1)}°</strong> par rapport à la normale.`);
+          if (refAsked === 'dioptre') {
+            steps.push(`Angle demandé par rapport au dioptre : αr = 90° − ${fmtFr(theta1, 1)}° = <strong>${fmtFr(tResDisp, 1)}°</strong>.`);
+          }
+        }
+
+        // ---- CAS C : ANGLE CRITIQUE (TROUVER θc, n1, n2, v1 ou v2) ----
+        else {
+          [m1, m2] = pickMediaPair(true);
+          n1 = m1.n;
+          n2 = m2.n;
+          v1 = roundTo(C_LIGHT / n1, 2);
+          v2 = roundTo(C_LIGHT / n2, 2);
+
+          if (subType !== 'find_n1_from_c' && subType !== 'find_v1_from_c' && Math.random() < speedGivenProb) {
+            m1Given = 'v';
+          }
+          if (subType !== 'find_n2_from_c' && subType !== 'find_v2_from_c' && Math.random() < speedGivenProb) {
+            m2Given = 'v';
+          }
+
+          const effN1 = m1Given === 'v' ? C_LIGHT / v1 : n1;
+          const effN2 = m2Given === 'v' ? C_LIGHT / v2 : n2;
+          thetaC = roundTo(radToDeg(Math.asin(Math.min(0.96, effN2 / effN1))), 1);
+
+          phenomenonName = 'Angle critique (θ₂ = 90°)';
+
+          if (subType === 'find_theta_c') {
+            const tcDisp = toRefAngle(thetaC, refAsked);
+            answerKind = 'angle';
+            answerRef = refAsked;
+            expectedValue = tcDisp;
+            tolerance = 0.6;
+            needsDrawing = mode === 'schema';
+
+            givenRays = [{ isLimit: true }];
+            expectedRay = { kind: 'incident', quadrant: 'TL', angleNormal: thetaC, angleRef: refAsked };
+
+            prompt =
+              `Un rayon lumineux se propage dans le <strong>milieu 1</strong> (${formatMediumGiven(1, n1, v1, m1Given)}) ` +
+              `vers le <strong>milieu 2</strong> (${formatMediumGiven(2, n2, v2, m2Given)}). ` +
+              (mode === 'schema'
+                ? `Trace le rayon incident correspondant à l'<strong>angle critique</strong> et détermine sa valeur <strong>${refLabel(refAsked)}</strong>.`
+                : `Détermine la valeur de l'<strong>angle critique</strong> mesuré <strong>${refLabel(refAsked)}</strong>.`);
+
+            answerLabel = `Angle critique (${refLabel(refAsked)}) :`;
+
+            if (m1Given === 'v') {
+              steps.push(`Indice du milieu 1 : n₁ = c / v₁ = 3,00 / ${fmtFr(v1, 2)} = <strong>${fmtFr(effN1, 2)}</strong>.`);
+            }
+            if (m2Given === 'v') {
+              steps.push(`Indice du milieu 2 : n₂ = c / v₂ = 3,00 / ${fmtFr(v2, 2)} = <strong>${fmtFr(effN2, 2)}</strong>.`);
+            }
+            steps.push(`À l'angle critique, le rayon émergent longe le dioptre (θ₂ = 90°), donc sin(θc) = n₂ / n₁ = ${fmtFr(effN2, 2)} / ${fmtFr(effN1, 2)} = <strong>${fmtFr(effN2 / effN1, 4)}</strong>.`);
+            steps.push(`Ainsi, θc = arcsin(${fmtFr(effN2 / effN1, 4)}) = <strong>${fmtFr(thetaC, 1)}°</strong> par rapport à la normale.`);
+            if (refAsked === 'dioptre') {
+              steps.push(`Angle demandé par rapport au dioptre : αc = 90° − ${fmtFr(thetaC, 1)}° = <strong>${fmtFr(tcDisp, 1)}°</strong>.`);
+            }
+          } else if (subType === 'find_n2_from_c' || subType === 'find_v2_from_c') {
+            const rawN2 = Math.max(1.0, effN1 * Math.sin(degToRad(thetaC)));
+            const exactN2 = Math.max(1.0, roundTo(rawN2, 2));
+            const exactV2 = Math.min(C_LIGHT, roundTo(C_LIGHT / rawN2, 2));
+            const tcDisp = toRefAngle(thetaC, refGiven);
+            const isSpeed = subType === 'find_v2_from_c';
+
+            answerKind = isSpeed ? 'speed' : 'index';
+            expectedValue = isSpeed ? exactV2 : exactN2;
+            tolerance = isSpeed ? 0.05 : 0.04;
+            unknownMedium = 2;
+            unknownKind = isSpeed ? 'v' : 'n';
+
+            givenRays = [
+              { kind: 'incident', quadrant: 'TL', angleNormal: thetaC, angleRef: refGiven, showAngle: true },
+              { isLimit: true },
+            ];
+
+            prompt =
+              `Un rayon lumineux passe du <strong>milieu 1</strong> (${formatMediumGiven(1, n1, v1, m1Given)}) ` +
+              `vers un <strong>milieu 2</strong> inconnu. L'<strong>angle critique</strong> à cette interface vaut ` +
+              `<strong>${fmtFr(tcDisp, 1)}°</strong> ${refLabel(refGiven)}. ` +
+              (isSpeed
+                ? `Calcule la <strong>vitesse de la lumière v₂</strong> dans le milieu 2.`
+                : `Calcule l'<strong>indice de réfraction n₂</strong> du milieu 2.`);
+
+            answerLabel = isSpeed
+              ? 'Vitesse de la lumière dans le milieu 2 (v₂) :'
+              : 'Indice de réfraction du milieu 2 (n₂) :';
+
+            if (m1Given === 'v') {
+              steps.push(`Indice du milieu 1 : n₁ = c / v₁ = 3,00 / ${fmtFr(v1, 2)} = <strong>${fmtFr(effN1, 2)}</strong>.`);
+            }
+            if (refGiven === 'dioptre') {
+              steps.push(`Conversion de l'angle critique vers la normale : θc = 90° − ${fmtFr(tcDisp, 1)}° = <strong>${fmtFr(thetaC, 1)}°</strong>.`);
+            }
+            steps.push(`À l'angle critique, n₁ × sin(θc) = n₂ × sin(90°), donc n₂ = ${fmtFr(effN1, 2)} × sin(${fmtFr(thetaC, 1)}°) = <strong>${fmtFr(exactN2, 2)}</strong>.`);
+            if (isSpeed) {
+              steps.push(`Vitesse dans le milieu 2 : v₂ = c / n₂ = (3,00 × 10⁸) / ${fmtFr(exactN2, 2)} = <strong>${fmtFr(exactV2, 2)} × 10⁸ m/s</strong>.`);
+            }
+          } else {
+            // find_n1_from_c ou find_v1_from_c
+            const rawN1 = Math.max(1.0, effN2 / Math.sin(degToRad(thetaC)));
+            const exactN1 = Math.max(1.0, roundTo(rawN1, 2));
+            const exactV1 = Math.min(C_LIGHT, roundTo(C_LIGHT / rawN1, 2));
+            const tcDisp = toRefAngle(thetaC, refGiven);
+            const isSpeed = subType === 'find_v1_from_c';
+
+            answerKind = isSpeed ? 'speed' : 'index';
+            expectedValue = isSpeed ? exactV1 : exactN1;
+            tolerance = isSpeed ? 0.05 : 0.04;
+            unknownMedium = 1;
+            unknownKind = isSpeed ? 'v' : 'n';
+
+            givenRays = [
+              { kind: 'incident', quadrant: 'TL', angleNormal: thetaC, angleRef: refGiven, showAngle: true },
+              { isLimit: true },
+            ];
+
+            prompt =
+              `Un rayon lumineux passe d'un <strong>milieu 1</strong> inconnu vers le <strong>milieu 2</strong> ` +
+              `(${formatMediumGiven(2, n2, v2, m2Given)}). L'<strong>angle critique</strong> à cette interface vaut ` +
+              `<strong>${fmtFr(tcDisp, 1)}°</strong> ${refLabel(refGiven)}. ` +
+              (isSpeed
+                ? `Calcule la <strong>vitesse de la lumière v₁</strong> dans le milieu 1.`
+                : `Calcule l'<strong>indice de réfraction n₁</strong> du milieu 1.`);
+
+            answerLabel = isSpeed
+              ? 'Vitesse de la lumière dans le milieu 1 (v₁) :'
+              : 'Indice de réfraction du milieu 1 (n₁) :';
+
+            if (m2Given === 'v') {
+              steps.push(`Indice du milieu 2 : n₂ = c / v₂ = 3,00 / ${fmtFr(v2, 2)} = <strong>${fmtFr(effN2, 2)}</strong>.`);
+            }
+            if (refGiven === 'dioptre') {
+              steps.push(`Conversion de l'angle critique vers la normale : θc = 90° − ${fmtFr(tcDisp, 1)}° = <strong>${fmtFr(thetaC, 1)}°</strong>.`);
+            }
+            steps.push(`À l'angle critique, n₁ × sin(θc) = n₂ × sin(90°), donc n₁ = n₂ / sin(θc) = ${fmtFr(effN2, 2)} / sin(${fmtFr(thetaC, 1)}°) = <strong>${fmtFr(exactN1, 2)}</strong>.`);
+            if (isSpeed) {
+              steps.push(`Vitesse dans le milieu 1 : v₁ = c / n₁ = (3,00 × 10⁸) / ${fmtFr(exactN1, 2)} = <strong>${fmtFr(exactV1, 2)} × 10⁸ m/s</strong>.`);
+            }
+          }
+        }
+
+        return {
+          mode,
+          difficulty,
+          topic,
+          subType,
+          n1,
+          n2,
+          v1,
+          v2,
+          m1Given,
+          m2Given,
+          unknownMedium,
+          unknownKind,
+          prompt,
+          answerLabel,
+          answerKind,
+          answerRef,
+          expectedValue,
+          tolerance,
+          askMedium,
+          expectedMedium,
+          needsDrawing,
+          givenRays,
+          expectedRay,
+          phenomenonName,
+          steps,
+        };
+      }
+
+      function createNewQuestion() {
+        const problem = generateProblem(state.filters);
+        const entry = {
+          problem,
+          answerInput: '',
+          selectedMedium: null, // 1 | 2 | null (utilisé en mode Texte quand askMedium = true)
+          studentRay: null,     // { quadrant: 'TL'|'TR'|'BL'|'BR', angleNormal: number }
+          drawDisplayRef: problem.answerKind === 'angle' ? problem.answerRef : 'normal',
+          isChecked: false,
+          isCorrect: false,
+          validation: null,
+        };
+        state.questions.push(entry);
+        state.activeIndex = state.questions.length - 1;
+        saveSession();
+        renderAll();
+      }
+
+      // =========================================================================
+      // MISE À JOUR DE L'INTERFACE
+      // =========================================================================
+      function renderFiltersUI() {
+        dom.topicFilter.value = state.filters.topic;
+        dom.difficultyFilter.value = state.filters.difficulty;
+        dom.formatBtns.forEach((btn) => {
+          const active = btn.dataset.format === state.filters.format;
+          btn.className = active
+            ? 'format-btn px-2.5 py-1 rounded-md font-semibold bg-white dark:bg-slate-700 text-indigo-700 dark:text-indigo-300 shadow-sm transition-all'
+            : 'format-btn px-2.5 py-1 rounded-md font-medium text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition-all';
+        });
+      }
+
+      function renderScoreAndNav() {
+        let correctCount = 0;
+        let checkedCount = 0;
+        state.questions.forEach((q) => {
+          if (q.isChecked) {
+            checkedCount++;
+            if (q.isCorrect) correctCount++;
+          }
+        });
+        dom.scoreDisplay.textContent = `${correctCount} / ${checkedCount}`;
+
+        dom.prevQuestionBtn.disabled = state.activeIndex <= 0;
+        dom.nextQuestionBtn.disabled = state.activeIndex >= state.questions.length - 1;
+
+        dom.questionPills.innerHTML = '';
+        state.questions.forEach((q, idx) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.textContent = `#${idx + 1}`;
+          const isActive = idx === state.activeIndex;
+
+          let colorCls =
+            'bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700';
+          if (q.isChecked) {
+            colorCls = q.isCorrect
+              ? 'bg-emerald-50 dark:bg-emerald-950/70 text-emerald-800 dark:text-emerald-300 border-emerald-300 dark:border-emerald-800 hover:bg-emerald-100 dark:hover:bg-emerald-900/70'
+              : 'bg-rose-50 dark:bg-rose-950/70 text-rose-800 dark:text-rose-300 border-rose-300 dark:border-rose-800 hover:bg-rose-100 dark:hover:bg-rose-900/70';
+          } else if (isActive) {
+            colorCls =
+              'bg-indigo-50 dark:bg-indigo-950/70 text-indigo-700 dark:text-indigo-300 border-indigo-400 dark:border-indigo-500';
+          }
+
+          btn.className = `shrink-0 px-2.5 py-1 rounded-lg border text-xs font-mono font-semibold transition-all ${colorCls} ${
+            isActive ? 'ring-2 ring-indigo-500/40' : ''
+          }`;
+          btn.addEventListener('click', () => {
+            state.activeIndex = idx;
+            saveSession();
+            renderAll();
+          });
+          dom.questionPills.appendChild(btn);
+        });
+
+        const activePill = dom.questionPills.children[state.activeIndex];
+        if (activePill && activePill.scrollIntoView) {
+          activePill.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+        }
+      }
+
+      function updateMediumButtonsUI(entry) {
+        dom.mediumBtns.forEach((btn) => {
+          const val = parseInt(btn.dataset.medium, 10);
+          const active = entry.selectedMedium === val;
+          btn.disabled = entry.isChecked;
+          btn.className = active
+            ? 'medium-btn p-3 rounded-xl border border-indigo-500 dark:border-indigo-400 bg-indigo-50 dark:bg-indigo-950/70 text-center text-sm font-semibold text-indigo-700 dark:text-indigo-300 ring-2 ring-indigo-500/20 transition-all'
+            : 'medium-btn p-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-center text-sm font-semibold text-slate-800 dark:text-slate-100 transition-all';
+        });
+      }
+
+      function updateDrawRefButtons(entry) {
+        dom.drawRefBtns.forEach((btn) => {
+          const active = btn.dataset.drawref === entry.drawDisplayRef;
+          btn.className = active
+            ? 'draw-ref-btn px-2.5 py-1 rounded-md font-semibold bg-white dark:bg-slate-700 text-indigo-700 dark:text-indigo-300 shadow-sm transition-all'
+            : 'draw-ref-btn px-2.5 py-1 rounded-md font-medium text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition-all';
+        });
+      }
+
+      function updatePrecisionAndDeducedUI(entry) {
+        const p = entry.problem;
+        if (!entry.studentRay) {
+          dom.deducedMediumValue.textContent = 'Non tracé';
+          dom.deducedMediumValue.className = 'font-semibold text-slate-400 dark:text-slate-500';
+        } else {
+          const isM1 = entry.studentRay.quadrant === 'TL' || entry.studentRay.quadrant === 'TR';
+          dom.deducedMediumValue.textContent = isM1 ? 'Milieu 1' : 'Milieu 2';
+          dom.deducedMediumValue.className = 'font-bold text-indigo-700 dark:text-indigo-300';
+        }
+
+        const showPrecision = p.needsDrawing && !entry.isChecked;
+        dom.precisionControls.classList.toggle('hidden', !showPrecision);
+
+        if (showPrecision) {
+          const parsed = parseNumericInput(entry.answerInput);
+          const sliderVal = entry.studentRay
+            ? toRefAngle(entry.studentRay.angleNormal, p.answerRef)
+            : Number.isFinite(parsed)
+              ? clamp(parsed, 0.1, 89.9)
+              : 45;
+          dom.angleSlider.value = sliderVal.toFixed(1);
+          dom.angleSlider.disabled = !entry.studentRay;
+          dom.nudgeBtns.forEach((b) => {
+            b.disabled = !entry.studentRay;
+            b.classList.toggle('opacity-45', !entry.studentRay);
+          });
+        }
+
+        const parsedInput = parseNumericInput(entry.answerInput);
+        const showQuadHint =
+          p.needsDrawing && !entry.isChecked && !entry.studentRay && Number.isFinite(parsedInput);
+        dom.quadrantHint.classList.toggle('hidden', !showQuadHint);
+      }
+
+      function renderAll() {
+        renderFiltersUI();
+        renderScoreAndNav();
+
+        const entry = getActiveEntry();
+        if (!entry) return;
+        const p = entry.problem;
+
+        dom.problemNumberLabel.textContent = `Question #${state.activeIndex + 1}`;
+        dom.problemModeBadge.textContent = p.mode === 'schema' ? 'Schéma' : 'Texte';
+
+        const dMeta = difficultyMeta(p.difficulty);
+        dom.difficultyBadge.textContent = dMeta.label;
+        dom.difficultyBadge.className = `px-2.5 py-0.5 rounded-full text-[11px] font-semibold border ${dMeta.cls}`;
+
+        const showCanvas = p.mode === 'schema' || entry.isChecked;
+        dom.textModePlaceholder.classList.toggle('hidden', showCanvas);
+        dom.canvasWrapper.classList.toggle('hidden', !showCanvas);
+        dom.canvasHeaderOverlay.classList.toggle('hidden', !(p.mode === 'text' && entry.isChecked));
+        if (dom.canvasOverlayLegend) {
+          dom.canvasOverlayLegend.textContent = p.expectedRay
+            ? 'Rayon exact illustré en vert'
+            : 'Situation illustrée';
+        }
+        dom.drawingInstruction.classList.toggle('hidden', !(p.needsDrawing && !entry.isChecked));
+        dom.canvasToolsBar.classList.toggle('hidden', !(p.needsDrawing && !entry.isChecked));
+        dom.canvas.style.cursor = p.needsDrawing && !entry.isChecked ? 'crosshair' : 'default';
+
+        dom.problemPrompt.innerHTML = p.prompt;
+        dom.answerLabel.textContent = p.answerLabel;
+
+        // Unité et placeholder
+        if (p.answerKind === 'angle') {
+          dom.answerUnit.textContent = '°';
+          dom.numericAnswer.placeholder = 'Ex: 32,5';
+        } else if (p.answerKind === 'speed') {
+          dom.answerUnit.textContent = '× 10⁸ m/s';
+          dom.numericAnswer.placeholder = 'Ex: 2,25';
+        } else {
+          dom.answerUnit.textContent = '';
+          dom.numericAnswer.placeholder = 'Ex: 1,52';
+        }
+        dom.speedHint.classList.toggle('hidden', p.answerKind !== 'speed');
+
+        // Synchronisation visuelle badge
+        const isSynced = p.mode === 'schema' && (p.needsDrawing || p.unknownMedium !== null);
+        dom.syncBadge.classList.toggle('hidden', !isSynced);
+
+        // Milieu : boutons en mode Texte, déduit automatiquement en mode Schéma
+        dom.mediumSelector.classList.toggle('hidden', !(p.askMedium && !p.needsDrawing));
+        dom.deducedMediumBox.classList.toggle('hidden', !(p.askMedium && p.needsDrawing));
+        updateMediumButtonsUI(entry);
+        updateDrawRefButtons(entry);
+
+        dom.numericAnswer.value = entry.answerInput;
+        dom.numericAnswer.disabled = entry.isChecked;
+        dom.formError.classList.add('hidden');
+        dom.formError.textContent = '';
+
+        updatePrecisionAndDeducedUI(entry);
+
+        dom.checkBtn.classList.toggle('hidden', entry.isChecked);
+        dom.nextAfterCheckBtn.classList.toggle('hidden', !entry.isChecked);
+
+        if (entry.isChecked && entry.validation) {
+          renderFeedback(entry);
+        } else {
+          dom.feedbackCard.classList.add('hidden');
+        }
+
+        if (showCanvas) {
+          requestAnimationFrame(resizeAndDrawCanvas);
+        }
+      }
+
+      // =========================================================================
+      // RENDU CANVAS HAUTE RÉSOLUTION (DPI) — ADAPTÉ CLAIR / SOMBRE
+      // =========================================================================
+      function resizeAndDrawCanvas() {
+        const entry = getActiveEntry();
+        if (!entry || !dom.canvas || !ctx) return;
+        const rect = dom.canvas.getBoundingClientRect();
+        if (rect.width === 0 || rect.height === 0) return;
+
+        const dpr = window.devicePixelRatio || 1;
+        dom.canvas.width = Math.round(rect.width * dpr);
+        dom.canvas.height = Math.round(rect.height * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        drawOpticsScene(entry, rect.width, rect.height);
+      }
+
+      function mediumFillColor(n, dark) {
+        const t = Math.min(1, Math.max(0, (n - 1.0) / 1.45));
+        if (dark) {
+          const r = Math.round(15 + t * 14);
+          const g = Math.round(23 + t * 22);
+          const b = Math.round(42 + t * 48);
+          return `rgb(${r}, ${g}, ${b})`;
+        }
+        const r = Math.round(248 - t * 44);
+        const g = Math.round(251 - t * 28);
+        const b = Math.round(255 - t * 6);
+        return `rgb(${r}, ${g}, ${b})`;
+      }
+
+      function getMediumBadgeInfo(mediumNum, entry) {
+        const p = entry.problem;
+        const title = `Milieu ${mediumNum}`;
+        const nVal = mediumNum === 1 ? p.n1 : p.n2;
+        const vVal = mediumNum === 1 ? p.v1 : p.v2;
+        const givenAs = mediumNum === 1 ? p.m1Given : p.m2Given;
+
+        if (p.unknownMedium === mediumNum) {
+          const symbol = p.unknownKind === 'v' ? `v${mediumNum}` : `n${mediumNum}`;
+          if (entry.isChecked) {
+            const valText =
+              p.unknownKind === 'v'
+                ? `${symbol} = ${fmtFr(p.expectedValue, 2)} × 10⁸ m/s`
+                : `${symbol} = ${fmtFr(p.expectedValue, 2)}`;
+            return { title, valueText: valText, isPreview: false, isUnknown: false };
+          }
+          const parsed = parseNumericInput(entry.answerInput);
+          if (Number.isFinite(parsed) && parsed > 0) {
+            const normVal = p.unknownKind === 'v' ? normalizeSpeedInput(parsed) : parsed;
+            const valText =
+              p.unknownKind === 'v'
+                ? `${symbol} = ${fmtFr(normVal, 2)} × 10⁸ m/s`
+                : `${symbol} = ${fmtFr(normVal, 2)}`;
+            return { title, valueText: valText, isPreview: true, isUnknown: false };
+          }
+          return { title, valueText: `${symbol} = ?`, isPreview: false, isUnknown: true };
+        }
+
+        if (givenAs === 'v') {
+          return {
+            title,
+            valueText: `v${mediumNum} = ${fmtFr(vVal, 2)} × 10⁸ m/s`,
+            isPreview: false,
+            isUnknown: false,
+          };
+        }
+        return {
+          title,
+          valueText: `n${mediumNum} = ${fmtFr(nVal, 2)}`,
+          isPreview: false,
+          isUnknown: false,
+        };
+      }
+
+      function getRayUnitVector(quadrant, angleNormal) {
+        const rad = degToRad(angleNormal);
+        const s = Math.sin(rad);
+        const c = Math.cos(rad);
+        if (quadrant === 'TL') return { dx: -s, dy: -c };
+        if (quadrant === 'TR') return { dx: s, dy: -c };
+        if (quadrant === 'BL') return { dx: -s, dy: c };
+        return { dx: s, dy: c }; // 'BR'
+      }
+
+      function drawRay(ox, oy, quadrant, angleNormal, len, color, pointsTowardOrigin, isDashed) {
+        const v = getRayUnitVector(quadrant, angleNormal);
+        const ex = ox + v.dx * len;
+        const ey = oy + v.dy * len;
+
+        ctx.save();
+        ctx.strokeStyle = color;
+        ctx.lineWidth = isDashed ? 2.5 : 3;
+        ctx.lineCap = 'round';
+        if (isDashed) ctx.setLineDash([7, 5]);
+        ctx.beginPath();
+        ctx.moveTo(ox, oy);
+        ctx.lineTo(ex, ey);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // Flèche directionnelle au milieu du rayon
+        const mx = ox + v.dx * (len * 0.56);
+        const my = oy + v.dy * (len * 0.56);
+        const dirX = pointsTowardOrigin ? -v.dx : v.dx;
+        const dirY = pointsTowardOrigin ? -v.dy : v.dy;
+        const angle = Math.atan2(dirY, dirX);
+
+        ctx.translate(mx, my);
+        ctx.rotate(angle);
+        ctx.fillStyle = color;
+        ctx.beginPath();
+        ctx.moveTo(8, 0);
+        ctx.lineTo(-5, -5.5);
+        ctx.lineTo(-5, 5.5);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+
+      function drawOpticsScene(entry, w, h) {
+        const p = entry.problem;
+        const dark = isDarkTheme();
+        const ox = w / 2;
+        const oy = h / 2;
+        const rayLen = Math.min(w, h) * 0.42;
+
+        const palette = dark
+          ? {
+              dioptre: '#cbd5e1',
+              normal: '#94a3b8',
+              axisText: '#cbd5e1',
+              incidentRay: '#38bdf8',
+              givenResultRay: '#60a5fa',
+              studentRay: '#fbbf24',
+              solutionRay: '#34d399',
+              originDot: '#f8fafc',
+              arcBg: 'rgba(15, 23, 42, 0.88)',
+            }
+          : {
+              dioptre: '#334155',
+              normal: '#64748b',
+              axisText: '#64748b',
+              incidentRay: '#1d4ed8',
+              givenResultRay: '#0369a1',
+              studentRay: '#d97706',
+              solutionRay: '#059669',
+              originDot: '#0f172a',
+              arcBg: 'rgba(255, 255, 255, 0.90)',
+            };
+
+        ctx.clearRect(0, 0, w, h);
+
+        // 1. Fond des deux milieux
+        ctx.fillStyle = mediumFillColor(p.n1, dark);
+        ctx.fillRect(0, 0, w, oy);
+
+        ctx.fillStyle = mediumFillColor(p.n2, dark);
+        ctx.fillRect(0, oy, w, h - oy);
+
+        // 2. Dioptre horizontal
+        ctx.save();
+        ctx.strokeStyle = palette.dioptre;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(0, oy);
+        ctx.lineTo(w, oy);
+        ctx.stroke();
+        ctx.restore();
+
+        // 3. Normale verticale
+        ctx.save();
+        ctx.strokeStyle = palette.normal;
+        ctx.lineWidth = 1.5;
+        ctx.setLineDash([6, 5]);
+        ctx.beginPath();
+        ctx.moveTo(ox, 16);
+        ctx.lineTo(ox, h - 16);
+        ctx.stroke();
+        ctx.restore();
+
+        ctx.save();
+        ctx.font = '600 11px Inter, sans-serif';
+        ctx.fillStyle = palette.axisText;
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'top';
+        ctx.fillText('Normale', ox + 8, 16);
+        ctx.textAlign = 'right';
+        ctx.textBaseline = 'bottom';
+        ctx.fillText('Dioptre', w - 12, oy - 6);
+        ctx.restore();
+
+        // 4. Badges des milieux
+        const b1 = getMediumBadgeInfo(1, entry);
+        const b2 = getMediumBadgeInfo(2, entry);
+        drawMediumBadge(14, 14, b1.title, b1.valueText, b1.isPreview, b1.isUnknown, dark);
+        drawMediumBadge(14, h - 56, b2.title, b2.valueText, b2.isPreview, b2.isUnknown, dark);
+
+        // 5. Rayons donnés
+        p.givenRays.forEach((ray) => {
+          if (ray.isLimit) {
+            drawLimitSkimmingRay(ox, oy, rayLen * 0.9, palette.givenResultRay);
+          } else {
+            const color = ray.kind === 'incident' ? palette.incidentRay : palette.givenResultRay;
+            drawRay(ox, oy, ray.quadrant, ray.angleNormal, rayLen, color, ray.kind === 'incident', false);
+            if (ray.showAngle) {
+              drawAngleArc(ox, oy, ray.quadrant, ray.angleNormal, ray.angleRef, color, 48, palette.arcBg);
+            }
+          }
+        });
+
+        // 6. Rayon tracé par l'élève
+        if (entry.studentRay) {
+          const isIncidentExpected = p.expectedRay && p.expectedRay.kind === 'incident';
+          drawRay(
+            ox,
+            oy,
+            entry.studentRay.quadrant,
+            entry.studentRay.angleNormal,
+            rayLen,
+            palette.studentRay,
+            isIncidentExpected,
+            false
+          );
+          drawAngleArc(
+            ox,
+            oy,
+            entry.studentRay.quadrant,
+            entry.studentRay.angleNormal,
+            entry.drawDisplayRef,
+            palette.studentRay,
+            64,
+            palette.arcBg
+          );
+        }
+
+        // 7. Rayon exact en vert émeraude (après validation)
+        if (entry.isChecked && p.expectedRay) {
+          const er = p.expectedRay;
+          drawRay(ox, oy, er.quadrant, er.angleNormal, rayLen, palette.solutionRay, er.kind === 'incident', true);
+          drawAngleArc(ox, oy, er.quadrant, er.angleNormal, er.angleRef, palette.solutionRay, 82, palette.arcBg);
+        }
+
+        // 8. Point d'incidence O
+        ctx.save();
+        ctx.fillStyle = palette.originDot;
+        ctx.beginPath();
+        ctx.arc(ox, oy, 4.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.font = '700 12px Inter, sans-serif';
+        ctx.fillStyle = palette.originDot;
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'top';
+        ctx.fillText('O', ox + 7, oy + 6);
+        ctx.restore();
+      }
+
+      function drawMediumBadge(x, y, title, valueText, isPreview, isUnknown, dark) {
+        ctx.save();
+        ctx.font = '600 10px Inter, sans-serif';
+        const titleW = ctx.measureText(title.toUpperCase()).width;
+        ctx.font = '600 13px "JetBrains Mono", monospace';
+        const valW = ctx.measureText(valueText).width;
+        const boxW = Math.max(118, Math.max(titleW, valW) + 22);
+        const boxH = 42;
+
+        if (dark) {
+          ctx.fillStyle = isPreview ? 'rgba(49, 46, 129, 0.92)' : 'rgba(15, 23, 42, 0.88)';
+          ctx.strokeStyle = isPreview ? '#818cf8' : '#334155';
+        } else {
+          ctx.fillStyle = isPreview ? 'rgba(238, 242, 255, 0.96)' : 'rgba(255, 255, 255, 0.92)';
+          ctx.strokeStyle = isPreview ? '#6366f1' : '#cbd5e1';
+        }
+        ctx.lineWidth = isPreview ? 1.5 : 1;
+        ctx.beginPath();
+        if (ctx.roundRect) ctx.roundRect(x, y, boxW, boxH, 8);
+        else ctx.rect(x, y, boxW, boxH);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = dark
+          ? isPreview ? '#c7d2fe' : '#94a3b8'
+          : isPreview ? '#4338ca' : '#64748b';
+        ctx.font = '600 10px Inter, sans-serif';
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'top';
+        ctx.fillText(title.toUpperCase(), x + 10, y + 7);
+
+        ctx.fillStyle = dark
+          ? isPreview ? '#a5b4fc' : isUnknown ? '#fbbf24' : '#f1f5f9'
+          : isPreview ? '#4f46e5' : isUnknown ? '#d97706' : '#0f172a';
+        ctx.font = '600 13px "JetBrains Mono", monospace';
+        ctx.fillText(valueText, x + 10, y + 21);
+        ctx.restore();
+      }
+
+      function drawLimitSkimmingRay(ox, oy, len, color) {
+        ctx.save();
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(ox, oy);
+        ctx.lineTo(ox + len, oy);
+        ctx.stroke();
+
+        const mx = ox + len * 0.58;
+        ctx.fillStyle = color;
+        ctx.beginPath();
+        ctx.moveTo(mx + 8, oy);
+        ctx.lineTo(mx - 5, oy - 6);
+        ctx.lineTo(mx - 5, oy + 6);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+
+      function drawAngleArc(ox, oy, quadrant, angleNormal, ref, color, radius, arcBg) {
+        const v = getRayUnitVector(quadrant, angleNormal);
+        const rayAngle = Math.atan2(v.dy, v.dx);
+
+        let axisAngle;
+        if (ref === 'normal') {
+          axisAngle = quadrant === 'TL' || quadrant === 'TR' ? -Math.PI / 2 : Math.PI / 2;
+        } else {
+          axisAngle = quadrant === 'TL' || quadrant === 'BL' ? Math.PI : 0;
+        }
+
+        let diff = rayAngle - axisAngle;
+        while (diff > Math.PI) diff -= 2 * Math.PI;
+        while (diff < -Math.PI) diff += 2 * Math.PI;
+
+        ctx.save();
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 1.75;
+        ctx.beginPath();
+        ctx.arc(ox, oy, radius, axisAngle, rayAngle, diff < 0);
+        ctx.stroke();
+
+        const midAngle = axisAngle + diff / 2;
+        const textR = radius + 20;
+        const tx = ox + Math.cos(midAngle) * textR;
+        const ty = oy + Math.sin(midAngle) * textR;
+        const val = toRefAngle(angleNormal, ref);
+        const text = `${fmtFr(val, 1)}°`;
+
+        ctx.font = '700 12px "JetBrains Mono", monospace';
+        const tw = ctx.measureText(text).width;
+        ctx.fillStyle = arcBg;
+        ctx.beginPath();
+        if (ctx.roundRect) ctx.roundRect(tx - tw / 2 - 4, ty - 9, tw + 8, 18, 5);
+        else ctx.rect(tx - tw / 2 - 4, ty - 9, tw + 8, 18);
+        ctx.fill();
+
+        ctx.fillStyle = color;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(text, tx, ty);
+        ctx.restore();
+      }
+
+      // =========================================================================
+      // INTERACTIONS CANVAS & SYNCHRONISATION BIDIRECTIONNELLE
+      // =========================================================================
+      function updateRayFromPointer(clientX, clientY, preserveExistingAngle) {
+        const entry = getActiveEntry();
+        if (!entry || entry.isChecked || !entry.problem.needsDrawing) return;
+
+        const rect = dom.canvas.getBoundingClientRect();
+        const x = clientX - rect.left;
+        const y = clientY - rect.top;
+        const dx = x - rect.width / 2;
+        const dy = y - rect.height / 2;
+        if (Math.hypot(dx, dy) < 10) return;
+
+        const quadrant = (dy < 0 ? 'T' : 'B') + (dx < 0 ? 'L' : 'R');
+        let angleNormal;
+
+        const parsedExisting = parseNumericInput(entry.answerInput);
+        if (preserveExistingAngle && !entry.studentRay && Number.isFinite(parsedExisting) && parsedExisting > 0 && parsedExisting < 90) {
+          angleNormal = clamp(fromRefAngle(parsedExisting, entry.problem.answerRef), 0.1, 89.9);
+        } else {
+          const rawDeg = radToDeg(Math.atan2(Math.abs(dx), Math.abs(dy)));
+          angleNormal = clamp(roundTo(rawDeg, 1), 0.1, 89.9);
+        }
+
+        entry.studentRay = { quadrant, angleNormal };
+        const syncedVal = toRefAngle(angleNormal, entry.problem.answerRef);
+        entry.answerInput = fmtFr(syncedVal, 1);
+        dom.numericAnswer.value = entry.answerInput;
+
+        updatePrecisionAndDeducedUI(entry);
+        saveSession();
+        resizeAndDrawCanvas();
+      }
+
+      function applyAngleToRay(refAngleVal) {
+        const entry = getActiveEntry();
+        if (!entry || entry.isChecked || !entry.problem.needsDrawing || !entry.studentRay) return;
+
+        const clampedRef = clamp(roundTo(refAngleVal, 1), 0.1, 89.9);
+        entry.studentRay.angleNormal = clamp(fromRefAngle(clampedRef, entry.problem.answerRef), 0.1, 89.9);
+        entry.answerInput = fmtFr(clampedRef, 1);
+        dom.numericAnswer.value = entry.answerInput;
+        updatePrecisionAndDeducedUI(entry);
+        saveSession();
+        resizeAndDrawCanvas();
+      }
+
+      dom.canvas.addEventListener('pointerdown', (e) => {
+        const entry = getActiveEntry();
+        if (!entry || entry.isChecked || !entry.problem.needsDrawing) return;
+        state.isDragging = true;
+        if (dom.canvas.setPointerCapture) {
+          try { dom.canvas.setPointerCapture(e.pointerId); } catch (err) {}
+        }
+        updateRayFromPointer(e.clientX, e.clientY, true);
+      });
+
+      dom.canvas.addEventListener('pointermove', (e) => {
+        if (!state.isDragging) return;
+        updateRayFromPointer(e.clientX, e.clientY, false);
+      });
+
+      window.addEventListener('pointerup', () => {
+        state.isDragging = false;
+      });
+
+      dom.numericAnswer.addEventListener('input', (e) => {
+        const entry = getActiveEntry();
+        if (!entry || entry.isChecked) return;
+        entry.answerInput = e.target.value;
+
+        const p = entry.problem;
+        const parsed = parseNumericInput(entry.answerInput);
+
+        if (p.needsDrawing && entry.studentRay && Number.isFinite(parsed) && parsed > 0 && parsed < 90) {
+          entry.studentRay.angleNormal = clamp(fromRefAngle(parsed, p.answerRef), 0.1, 89.9);
+          resizeAndDrawCanvas();
+        } else if (p.mode === 'schema' && p.unknownMedium !== null) {
+          resizeAndDrawCanvas();
+        }
+
+        updatePrecisionAndDeducedUI(entry);
+        saveSession();
+      });
+
+      dom.angleSlider.addEventListener('input', (e) => {
+        applyAngleToRay(parseFloat(e.target.value));
+      });
+
+      dom.nudgeBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const entry = getActiveEntry();
+          if (!entry || entry.isChecked || !entry.studentRay) return;
+          const delta = parseFloat(btn.dataset.delta);
+          const current = toRefAngle(entry.studentRay.angleNormal, entry.problem.answerRef);
+          applyAngleToRay(current + delta);
+        });
+      });
+
+      dom.drawRefBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const entry = getActiveEntry();
+          if (!entry) return;
+          entry.drawDisplayRef = btn.dataset.drawref;
+          updateDrawRefButtons(entry);
+          saveSession();
+          resizeAndDrawCanvas();
+        });
+      });
+
+      dom.clearRayBtn.addEventListener('click', () => {
+        const entry = getActiveEntry();
+        if (!entry || entry.isChecked) return;
+        entry.studentRay = null;
+        updatePrecisionAndDeducedUI(entry);
+        saveSession();
+        resizeAndDrawCanvas();
+      });
+
+      // Sélection du milieu en mode Texte (Milieu 1 / Milieu 2)
+      dom.mediumBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const entry = getActiveEntry();
+          if (!entry || entry.isChecked) return;
+          entry.selectedMedium = parseInt(btn.dataset.medium, 10);
+          updateMediumButtonsUI(entry);
+          dom.formError.classList.add('hidden');
+          saveSession();
+        });
+      });
+
+      // Mise à jour des filtres (remplace la question active si elle n'a pas encore été entamée)
+      function applyFilterChange() {
+        const entry = getActiveEntry();
+        const isUntouched =
+          entry &&
+          !entry.isChecked &&
+          !entry.answerInput.trim() &&
+          !entry.studentRay &&
+          entry.selectedMedium === null;
+
+        if (isUntouched) {
+          const problem = generateProblem(state.filters);
+          state.questions[state.activeIndex] = {
+            problem,
+            answerInput: '',
+            selectedMedium: null,
+            studentRay: null,
+            drawDisplayRef: problem.answerKind === 'angle' ? problem.answerRef : 'normal',
+            isChecked: false,
+            isCorrect: false,
+            validation: null,
+          };
+          saveSession();
+          renderAll();
+        } else {
+          createNewQuestion();
+        }
+      }
+
+      dom.topicFilter.addEventListener('change', (e) => {
+        state.filters.topic = e.target.value;
+        applyFilterChange();
+      });
+
+      dom.difficultyFilter.addEventListener('change', (e) => {
+        state.filters.difficulty = e.target.value;
+        applyFilterChange();
+      });
+
+      dom.formatBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          if (state.filters.format === btn.dataset.format) return;
+          state.filters.format = btn.dataset.format;
+          applyFilterChange();
+        });
+      });
+
+      function closeThemeMenu() {
+        dom.themeMenu.classList.add('hidden');
+        dom.themeMenuBtn.setAttribute('aria-expanded', 'false');
+      }
+
+      dom.themeMenuBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const isOpen = !dom.themeMenu.classList.contains('hidden');
+        if (isOpen) {
+          closeThemeMenu();
+        } else {
+          dom.themeMenu.classList.remove('hidden');
+          dom.themeMenuBtn.setAttribute('aria-expanded', 'true');
+        }
+      });
+
+      dom.themeOptionBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.themePref = btn.dataset.themeChoice;
+          saveThemePreference();
+          applyTheme(true);
+          closeThemeMenu();
+        });
+      });
+
+      document.addEventListener('click', (e) => {
+        if (dom.themeDropdown && !dom.themeDropdown.contains(e.target)) {
+          closeThemeMenu();
+        }
+      });
+
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          closeThemeMenu();
+        }
+      });
+
+      if (darkMediaQuery.addEventListener) {
+        darkMediaQuery.addEventListener('change', () => {
+          if (state.themePref === 'auto') {
+            applyTheme(true);
+          }
+        });
+      }
+
+      dom.prevQuestionBtn.addEventListener('click', () => {
+        if (state.activeIndex > 0) {
+          state.activeIndex--;
+          saveSession();
+          renderAll();
+        }
+      });
+
+      dom.nextQuestionBtn.addEventListener('click', () => {
+        if (state.activeIndex < state.questions.length - 1) {
+          state.activeIndex++;
+          saveSession();
+          renderAll();
+        }
+      });
+
+      dom.newQuestionBtn.addEventListener('click', createNewQuestion);
+      dom.nextAfterCheckBtn.addEventListener('click', createNewQuestion);
+
+      dom.resetSessionBtn.addEventListener('click', () => {
+        dom.resetModal.classList.remove('hidden');
+      });
+
+      dom.cancelResetBtn.addEventListener('click', () => {
+        dom.resetModal.classList.add('hidden');
+      });
+
+      dom.resetModal.addEventListener('click', (e) => {
+        if (e.target === dom.resetModal) {
+          dom.resetModal.classList.add('hidden');
+        }
+      });
+
+      dom.confirmResetBtn.addEventListener('click', () => {
+        dom.resetModal.classList.add('hidden');
+        try { localStorage.removeItem(STORAGE_KEY); } catch (err) {}
+        state.questions = [];
+        state.activeIndex = -1;
+        createNewQuestion();
+      });
+
+      // =========================================================================
+      // VALIDATION & CORRECTION PÉDAGOGIQUE
+      // =========================================================================
+      function showFormError(msg) {
+        dom.formError.textContent = msg;
+        dom.formError.classList.remove('hidden');
+      }
+
+      dom.answerForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const entry = getActiveEntry();
+        if (!entry || entry.isChecked) return;
+        const p = entry.problem;
+
+        dom.formError.classList.add('hidden');
+
+        if (p.needsDrawing && !entry.studentRay) {
+          showFormError('Trace d’abord le rayon manquant en cliquant sur le schéma.');
+          return;
+        }
+
+        if (p.askMedium && !p.needsDrawing && entry.selectedMedium === null) {
+          showFormError('Indique dans quel milieu (Milieu 1 ou Milieu 2) se trouve le rayon résultant.');
+          return;
+        }
+
+        const rawNum = parseNumericInput(entry.answerInput);
+        if (!Number.isFinite(rawNum)) {
+          showFormError('Saisis une valeur numérique valide (ex. 32,5).');
+          return;
+        }
+
+        const userVal = p.answerKind === 'speed' ? normalizeSpeedInput(rawNum) : rawNum;
+        if (p.answerKind === 'angle' && (userVal <= 0 || userVal >= 90)) {
+          showFormError('Un angle doit être strictement compris entre 0° et 90°.');
+          return;
+        }
+
+        const valueOk = Math.abs(userVal - p.expectedValue) <= p.tolerance;
+
+        let mediumOk = true;
+        if (p.askMedium) {
+          const chosenMedium = p.needsDrawing
+            ? entry.studentRay.quadrant === 'TL' || entry.studentRay.quadrant === 'TR' ? 1 : 2
+            : entry.selectedMedium;
+          mediumOk = chosenMedium === p.expectedMedium;
+        }
+
+        let quadrantOk = true;
+        if (p.needsDrawing && p.expectedRay) {
+          quadrantOk = entry.studentRay.quadrant === p.expectedRay.quadrant;
+        }
+
+        // Indices diagnostiques sur les erreurs classiques
+        const hints = [];
+        if (!valueOk && p.answerKind === 'angle') {
+          const complement = 90 - p.expectedValue;
+          if (Math.abs(userVal - complement) <= 1.2) {
+            hints.push('Indice : tu as probablement oublié de convertir entre la normale et le dioptre (90° − angle).');
+          }
+        }
+        if (!valueOk && p.answerKind === 'speed' && userVal > 3.05) {
+          hints.push('Indice : la vitesse de la lumière dans un milieu matériel est toujours inférieure ou égale à c = 3,00 × 10⁸ m/s.');
+        }
+        if (!valueOk && p.answerKind === 'index' && userVal < 0.99) {
+          hints.push('Indice : un indice de réfraction est toujours supérieur ou égal à 1,00.');
+        }
+
+        entry.isChecked = true;
+        entry.isCorrect = valueOk && mediumOk && quadrantOk;
+        entry.validation = {
+          userVal,
+          valueOk,
+          mediumOk,
+          quadrantOk,
+          hints,
+        };
+
+        saveSession();
+        renderAll();
+      });
+
+      function renderFeedback(entry) {
+        const p = entry.problem;
+        const v = entry.validation;
+        dom.feedbackCard.classList.remove('hidden');
+
+        if (entry.isCorrect) {
+          dom.feedbackBanner.className = 'px-5 py-3.5 border-b border-emerald-200 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-950/60 flex items-center gap-3';
+          dom.feedbackIcon.className = 'w-8 h-8 rounded-full bg-emerald-600 dark:bg-emerald-500 text-white flex items-center justify-center shrink-0';
+          dom.feedbackIcon.innerHTML = '<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>';
+          dom.feedbackTitle.className = 'text-sm font-bold text-emerald-900 dark:text-emerald-200';
+          dom.feedbackTitle.textContent = 'Bravo ! Réponse exacte';
+          dom.feedbackSubtitle.className = 'text-xs mt-0.5 text-emerald-700 dark:text-emerald-400';
+          dom.feedbackSubtitle.textContent = `Phénomène : ${p.phenomenonName}`;
+        } else {
+          dom.feedbackBanner.className = 'px-5 py-3.5 border-b border-rose-200 dark:border-rose-800 bg-rose-50 dark:bg-rose-950/60 flex items-center gap-3';
+          dom.feedbackIcon.className = 'w-8 h-8 rounded-full bg-rose-600 dark:bg-rose-500 text-white flex items-center justify-center shrink-0';
+          dom.feedbackIcon.innerHTML = '<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>';
+          dom.feedbackTitle.className = 'text-sm font-bold text-rose-900 dark:text-rose-200';
+          dom.feedbackTitle.textContent = 'À revoir';
+          dom.feedbackSubtitle.className = 'text-xs mt-0.5 text-rose-700 dark:text-rose-400';
+          dom.feedbackSubtitle.textContent = `Phénomène : ${p.phenomenonName}`;
+        }
+
+        const fmtAnswer = (val) => {
+          if (p.answerKind === 'angle') return `${fmtFr(val, 1)}°`;
+          if (p.answerKind === 'speed') return `${fmtFr(val, 2)} × 10⁸ m/s`;
+          return fmtFr(val, 2);
+        };
+
+        const okRow = 'bg-emerald-50 dark:bg-emerald-950/50 text-emerald-800 dark:text-emerald-300 border border-emerald-200/70 dark:border-emerald-800/70';
+        const errRow = 'bg-rose-50 dark:bg-rose-950/50 text-rose-800 dark:text-rose-300 border border-rose-200/70 dark:border-rose-800/70';
+
+        const details = [];
+        details.push(
+          `<div class="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-lg ${v.valueOk ? okRow : errRow}">
+            <span>Valeur (ta réponse : <strong class="font-mono">${fmtAnswer(v.userVal)}</strong>)</span>
+            <span class="font-mono font-bold">Attendu : ${fmtAnswer(p.expectedValue)}</span>
+          </div>`
+        );
+
+        if (p.askMedium) {
+          details.push(
+            `<div class="flex items-center justify-between px-3 py-2 rounded-lg ${v.mediumOk ? okRow : errRow}">
+              <span>Milieu du rayon résultant</span>
+              <span class="font-bold">${v.mediumOk ? 'Correct' : `Attendu : Milieu ${p.expectedMedium}`}</span>
+            </div>`
+          );
+        }
+
+        if (p.needsDrawing && p.expectedRay) {
+          details.push(
+            `<div class="flex items-center justify-between px-3 py-2 rounded-lg ${v.quadrantOk ? okRow : errRow}">
+              <span>Position / quadrant du rayon tracé</span>
+              <span class="font-bold">${v.quadrantOk ? 'Correct' : 'Mauvais quadrant (voir rayon vert)'}</span>
+            </div>`
+          );
+        }
+
+        if (v.hints && v.hints.length > 0) {
+          v.hints.forEach((h) => {
+            details.push(
+              `<div class="px-3 py-2 rounded-lg bg-amber-50 dark:bg-amber-950/60 border border-amber-200 dark:border-amber-800 text-amber-900 dark:text-amber-300 font-medium">${h}</div>`
+            );
+          });
+        }
+
+        dom.feedbackDetails.innerHTML = details.join('');
+        dom.solutionSteps.innerHTML = p.steps.map((s) => `<li>${s}</li>`).join('');
+      }
+
+      window.addEventListener('resize', resizeAndDrawCanvas);
+
+      window.onload = function () {
+        loadThemePreference();
+        applyTheme(false);
+        if (loadSession()) {
+          renderAll();
+        } else {
+          createNewQuestion();
+        }
+      };
+    })();
+  </script>
+</body>
+</html>
