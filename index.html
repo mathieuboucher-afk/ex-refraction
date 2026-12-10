@@ -684,6 +684,18 @@
         return Math.random() < pSpeed ? 'v' : 'n';
       }
 
+      function chooseDioptreAngle(difficulty, needsDrawing) {
+        if (!needsDrawing) return 0;
+        if (difficulty === 1) {
+          return randChoice([0, 0, 90, -90, 25, -25, 35, -35]);
+        }
+        if (difficulty === 2) {
+          return randChoice([0, 90, -90, 180, 20, -20, 35, -35, 50, -50, 135, -135]);
+        }
+        // Difficulté 3 : inclinaisons variées tous azimuts par pas de 5°
+        return Math.floor(Math.random() * 72) * 5 - 175;
+      }
+
       function generateProblem(filters, overrides) {
         const ov = overrides || {};
 
@@ -1242,11 +1254,17 @@
           }
         }
 
+        const dioptreAngle =
+          typeof ov.dioptreAngle === 'number'
+            ? ov.dioptreAngle
+            : chooseDioptreAngle(difficulty, needsDrawing);
+
         return {
           mode,
           difficulty,
           topic,
           subType,
+          dioptreAngle,
           n1,
           n2,
           v1,
@@ -1400,14 +1418,14 @@
               originDot: '#0f172a',
             };
       }
-
-      function quadrantAngleToScreenRad(quadrant, angleNormalDeg) {
+      function quadrantAngleToScreenRad(quadrant, angleNormalDeg, rotRad) {
         // Retourne l'angle standard canvas (0 = droite, +PI/2 = bas, -PI/2 = haut, PI = gauche)
         const a = degToRad(angleNormalDeg);
-        if (quadrant === 'TL') return -Math.PI / 2 - a;
-        if (quadrant === 'TR') return -Math.PI / 2 + a;
-        if (quadrant === 'BL') return Math.PI / 2 + a;
-        return Math.PI / 2 - a; // 'BR'
+        const rot = rotRad || 0;
+        if (quadrant === 'TL') return -Math.PI / 2 - a + rot;
+        if (quadrant === 'TR') return -Math.PI / 2 + a + rot;
+        if (quadrant === 'BL') return Math.PI / 2 + a + rot;
+        return Math.PI / 2 - a + rot; // 'BR'
       }
 
       function drawArrowHead(cx, cy, angleRad, color) {
@@ -1426,16 +1444,44 @@
         ctx.restore();
       }
 
-      function drawAngleArc(ox, oy, quadrant, angleNormalDeg, ref, color, labelText, radius, pal) {
+      function drawLabelPill(text, x, y, align, baseline, textColor, bgColor, font) {
+        ctx.save();
+        ctx.font = font;
+        const metrics = ctx.measureText(text);
+        const padX = 7;
+        const boxW = metrics.width + padX * 2;
+        const boxH = 22;
+
+        let bx = x;
+        if (align === 'center') bx = x - boxW / 2;
+        else if (align === 'right') bx = x - boxW;
+
+        let by = y;
+        if (baseline === 'middle') by = y - boxH / 2;
+        else if (baseline === 'bottom') by = y - boxH;
+
+        ctx.fillStyle = bgColor;
+        ctx.beginPath();
+        ctx.roundRect(bx, by, boxW, boxH, 6);
+        ctx.fill();
+
+        ctx.fillStyle = textColor;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(text, bx + boxW / 2, by + boxH / 2 + 0.5);
+        ctx.restore();
+      }
+
+      function drawAngleArc(ox, oy, quadrant, angleNormalDeg, ref, color, labelText, radius, pal, rotRad, w, h) {
         if (angleNormalDeg >= 89.8) return; // Pas d'arc pour un rayon rasant
-        const rayRad = quadrantAngleToScreenRad(quadrant, angleNormalDeg);
+        const rot = rotRad || 0;
+        const rayRad = quadrantAngleToScreenRad(quadrant, angleNormalDeg, rot);
         let refRad = 0;
 
         if (ref === 'normal') {
-          refRad = quadrant === 'TL' || quadrant === 'TR' ? -Math.PI / 2 : Math.PI / 2;
+          refRad = (quadrant === 'TL' || quadrant === 'TR' ? -Math.PI / 2 : Math.PI / 2) + rot;
         } else {
-          refRad = quadrant === 'TL' || quadrant === 'BL' ? -Math.PI : 0;
-          if (quadrant === 'BL') refRad = Math.PI;
+          refRad = (quadrant === 'TL' || quadrant === 'BL' ? Math.PI : 0) + rot;
         }
 
         // Normaliser la différence angulaire la plus courte
@@ -1451,17 +1497,22 @@
         ctx.arc(ox, oy, radius, refRad, refRad + diff, anticlockwise);
         ctx.stroke();
 
-        // Étiquette au milieu de l'arc
+        // Étiquette au milieu de l'arc (toujours horizontale et dans les limites du canvas)
         const midRad = refRad + diff / 2;
         const labelR = radius + 24;
-        const lx = ox + Math.cos(midRad) * labelR;
-        const ly = oy + Math.sin(midRad) * labelR;
+        let lx = ox + Math.cos(midRad) * labelR;
+        let ly = oy + Math.sin(midRad) * labelR;
 
         ctx.font = '600 12px "JetBrains Mono", monospace';
         const metrics = ctx.measureText(labelText);
         const padX = 5;
         const boxW = metrics.width + padX * 2;
         const boxH = 18;
+
+        if (w && h) {
+          lx = clamp(lx, boxW / 2 + 6, w - boxW / 2 - 6);
+          ly = clamp(ly, boxH / 2 + 6, h - boxH / 2 - 6);
+        }
 
         ctx.fillStyle = pal.arcBg;
         ctx.beginPath();
@@ -1475,8 +1526,8 @@
         ctx.restore();
       }
 
-      function drawRay(ox, oy, rayLen, quadrant, angleNormalDeg, color, arrowDir, dashed) {
-        const rad = quadrantAngleToScreenRad(quadrant, angleNormalDeg);
+      function drawRay(ox, oy, rayLen, quadrant, angleNormalDeg, color, arrowDir, dashed, rotRad) {
+        const rad = quadrantAngleToScreenRad(quadrant, angleNormalDeg, rotRad);
         const ex = ox + Math.cos(rad) * rayLen;
         const ey = oy + Math.sin(rad) * rayLen;
 
@@ -1527,37 +1578,44 @@
         const ox = w / 2;
         const oy = h / 2;
         const rayLen = Math.min(w, h) * 0.42;
+        const normalLen = Math.min(w, h) * 0.45;
+        const diag = Math.hypot(w, h);
+        const rotRad = degToRad(p.dioptreAngle || 0);
         const pal = getCanvasPalette();
 
         ctx.clearRect(0, 0, w, h);
 
-        // 1. Fond des deux milieux
-        ctx.fillStyle = pal.bgTop;
-        ctx.fillRect(0, 0, w, oy);
-        ctx.fillStyle = pal.bgBottom;
-        ctx.fillRect(0, oy, w, h - oy);
-
-        // 2. Dioptre (horizontal)
+        // 1. Fond des deux milieux, dioptre et normale selon l'orientation du dioptre
         ctx.save();
+        ctx.translate(ox, oy);
+        ctx.rotate(rotRad);
+
+        // Milieu 1 (local y < 0) et Milieu 2 (local y > 0)
+        ctx.fillStyle = pal.bgTop;
+        ctx.fillRect(-diag, -diag, diag * 2, diag);
+        ctx.fillStyle = pal.bgBottom;
+        ctx.fillRect(-diag, 0, diag * 2, diag);
+
+        // Dioptre (local y = 0)
         ctx.strokeStyle = pal.dioptre;
         ctx.lineWidth = 2.5;
         ctx.beginPath();
-        ctx.moveTo(0, oy);
-        ctx.lineTo(w, oy);
+        ctx.moveTo(-diag, 0);
+        ctx.lineTo(diag, 0);
         ctx.stroke();
 
-        // 3. Normale (verticale en pointillés)
+        // Normale (local x = 0, en pointillés)
         ctx.strokeStyle = pal.normal;
         ctx.lineWidth = 1.6;
         ctx.setLineDash([6, 6]);
         ctx.beginPath();
-        ctx.moveTo(ox, 16);
-        ctx.lineTo(ox, h - 16);
+        ctx.moveTo(0, -normalLen);
+        ctx.lineTo(0, normalLen);
         ctx.stroke();
         ctx.setLineDash([]);
         ctx.restore();
 
-        // 4. Étiquettes des milieux (avec prévisualisation en direct de la saisie si n/v inconnu)
+        // 4. Étiquettes des milieux (positionnées automatiquement dans le coin le plus profond de chaque milieu)
         const liveParsed = parseNumericInput(entry.answerInput);
         const hasLiveVal = Number.isFinite(liveParsed) && liveParsed > 0;
 
@@ -1584,33 +1642,54 @@
           return p.unknownKind === 'v' ? `Milieu ${idx}  (v${sub} = ?)` : `Milieu ${idx}  (n${sub} = ?)`;
         }
 
-        ctx.save();
-        ctx.font = '600 12px "Inter", sans-serif';
-        ctx.fillStyle = pal.text;
-        ctx.textAlign = 'left';
-        ctx.textBaseline = 'top';
-        ctx.fillText(getMediumLabel(1), 14, 12);
-        ctx.textBaseline = 'bottom';
-        ctx.fillText(getMediumLabel(2), 14, h - 12);
+        const corners = [
+          { x: 12, y: 12, align: 'left', baseline: 'top' },
+          { x: w - 12, y: 12, align: 'right', baseline: 'top' },
+          { x: 12, y: h - 12, align: 'left', baseline: 'bottom' },
+          { x: w - 12, y: h - 12, align: 'right', baseline: 'bottom' },
+        ];
+        const scored = corners.map((c) => {
+          const dx = c.x - ox;
+          const dy = c.y - oy;
+          // Profondeur dans le milieu 1 (direction locale -y)
+          const depthM1 = dx * Math.sin(rotRad) - dy * Math.cos(rotRad);
+          return { ...c, depthM1 };
+        });
+        const cM1 = scored.reduce((best, cur) =>
+          cur.depthM1 > best.depthM1 + 1 || (Math.abs(cur.depthM1 - best.depthM1) <= 1 && cur.x < best.x)
+            ? cur
+            : best
+        );
+        const cM2 = scored.reduce((best, cur) =>
+          cur.depthM1 < best.depthM1 - 1 || (Math.abs(cur.depthM1 - best.depthM1) <= 1 && cur.x < best.x)
+            ? cur
+            : best
+        );
 
-        // Étiquettes "Normale" et "Dioptre"
-        ctx.font = '500 11px "Inter", sans-serif';
-        ctx.fillStyle = pal.subtext;
-        ctx.textAlign = 'left';
-        ctx.textBaseline = 'top';
-        ctx.fillText('Normale', ox + 7, 14);
-        ctx.textAlign = 'right';
-        ctx.textBaseline = 'bottom';
-        ctx.fillText('Dioptre', w - 12, oy - 6);
-        ctx.restore();
+        drawLabelPill(getMediumLabel(1), cM1.x, cM1.y, cM1.align, cM1.baseline, pal.text, pal.arcBg, '600 12px "Inter", sans-serif');
+        drawLabelPill(getMediumLabel(2), cM2.x, cM2.y, cM2.align, cM2.baseline, pal.text, pal.arcBg, '600 12px "Inter", sans-serif');
+
+        // Étiquettes "Normale" et "Dioptre" adaptées à l'orientation
+        const nx = Math.sin(rotRad);
+        const ny = -Math.cos(rotRad);
+        const tx = Math.cos(rotRad);
+        const ty = Math.sin(rotRad);
+
+        const normLx = clamp(ox + nx * (normalLen - 16) + tx * 34, 42, w - 42);
+        const normLy = clamp(oy + ny * (normalLen - 16) + ty * 34, 22, h - 22);
+        drawLabelPill('Normale', normLx, normLy, 'center', 'middle', pal.subtext, pal.arcBg, '500 11px "Inter", sans-serif');
+
+        const diopLx = clamp(ox + tx * (normalLen - 12) + nx * 16, 42, w - 42);
+        const diopLy = clamp(oy + ty * (normalLen - 12) + ny * 16, 22, h - 22);
+        drawLabelPill('Dioptre', diopLx, diopLy, 'center', 'middle', pal.subtext, pal.arcBg, '500 11px "Inter", sans-serif');
 
         // 5. Rayons donnés par l'énoncé
         p.givenRays.forEach((r) => {
           const color = r.isGrazing ? pal.grazingRay : pal.givenRay;
-          drawRay(ox, oy, rayLen, r.quadrant, r.angleNormal, color, r.arrowDir, false);
+          drawRay(ox, oy, rayLen, r.quadrant, r.angleNormal, color, r.arrowDir, false, rotRad);
           if (!r.isGrazing) {
             const dispVal = toRefAngle(r.angleNormal, r.ref);
-            drawAngleArc(ox, oy, r.quadrant, r.angleNormal, r.ref, color, `${fmtFr(dispVal, 1)}°`, 46, pal);
+            drawAngleArc(ox, oy, r.quadrant, r.angleNormal, r.ref, color, `${fmtFr(dispVal, 1)}°`, 46, pal, rotRad, w, h);
           }
         });
 
@@ -1618,18 +1697,18 @@
         if (entry.studentRay) {
           const sr = entry.studentRay;
           const arrowDir = p.expectedRay ? p.expectedRay.arrowDir : 'out';
-          drawRay(ox, oy, rayLen, sr.quadrant, sr.angleNormal, pal.studentRay, arrowDir, false);
+          drawRay(ox, oy, rayLen, sr.quadrant, sr.angleNormal, pal.studentRay, arrowDir, false, rotRad);
           const refToShow = entry.drawDisplayRef || 'normal';
           const dispVal = toRefAngle(sr.angleNormal, refToShow);
-          drawAngleArc(ox, oy, sr.quadrant, sr.angleNormal, refToShow, pal.studentRay, `${fmtFr(dispVal, 1)}°`, 62, pal);
+          drawAngleArc(ox, oy, sr.quadrant, sr.angleNormal, refToShow, pal.studentRay, `${fmtFr(dispVal, 1)}°`, 62, pal, rotRad, w, h);
         }
 
         // 7. Rayon exact (superposé en vert après validation)
         if (entry.isChecked && p.expectedRay) {
           const er = p.expectedRay;
-          drawRay(ox, oy, rayLen, er.quadrant, er.angleNormal, pal.exactRay, er.arrowDir, true);
+          drawRay(ox, oy, rayLen, er.quadrant, er.angleNormal, pal.exactRay, er.arrowDir, true, rotRad);
           const dispVal = toRefAngle(er.angleNormal, er.ref);
-          drawAngleArc(ox, oy, er.quadrant, er.angleNormal, er.ref, pal.exactRay, `${fmtFr(dispVal, 1)}°`, 80, pal);
+          drawAngleArc(ox, oy, er.quadrant, er.angleNormal, er.ref, pal.exactRay, `${fmtFr(dispVal, 1)}°`, 80, pal, rotRad, w, h);
         }
 
         // 8. Point d'incidence O
@@ -1639,7 +1718,9 @@
         ctx.arc(ox, oy, 4.5, 0, Math.PI * 2);
         ctx.fill();
         ctx.font = '700 12px "Inter", sans-serif';
-        ctx.fillText('O', ox - 16, oy + 14);
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('O', ox - tx * 14 - nx * 14, oy - ty * 14 - ny * 14);
         ctx.restore();
       }
 
@@ -1660,8 +1741,15 @@
         const dy = y - oy;
         if (Math.hypot(dx, dy) < 10) return;
 
-        const quadrant = dy < 0 ? (dx < 0 ? 'TL' : 'TR') : (dx < 0 ? 'BL' : 'BR');
-        const angleFromVertical = radToDeg(Math.atan2(Math.abs(dx), Math.abs(dy)));
+        // Ramener les coordonnées du pointeur dans le repère local du dioptre
+        const rotRad = degToRad(entry.problem.dioptreAngle || 0);
+        const cosR = Math.cos(rotRad);
+        const sinR = Math.sin(rotRad);
+        const lx = dx * cosR + dy * sinR;
+        const ly = -dx * sinR + dy * cosR;
+
+        const quadrant = ly < 0 ? (lx < 0 ? 'TL' : 'TR') : (lx < 0 ? 'BL' : 'BR');
+        const angleFromVertical = radToDeg(Math.atan2(Math.abs(lx), Math.abs(ly)));
         const angleNormal = clamp(roundTo(angleFromVertical, 1), 0.5, 89.5);
 
         entry.studentRay = { quadrant, angleNormal };
