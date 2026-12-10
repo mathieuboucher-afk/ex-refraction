@@ -764,6 +764,16 @@
         let steps = [];
         let diagMeta = {};
 
+        const pickRef = (overrideVal) =>
+          overrideVal === 'normal' || overrideVal === 'dioptre'
+            ? overrideVal
+            : chooseAngleRef(difficulty);
+
+        const pickMedType = (overrideVal) =>
+          overrideVal === 'n' || overrideVal === 'v'
+            ? overrideVal
+            : chooseGivenMediumType(difficulty);
+
         const isCriticalGroup =
           subType === 'find_theta_c' ||
           subType === 'find_n2_from_c' ||
@@ -789,8 +799,8 @@
           v1 = roundTo(C_LIGHT / n1, 2);
           v2 = roundTo(C_LIGHT / n2, 2);
 
-          m1Given = chooseGivenMediumType(difficulty);
-          m2Given = chooseGivenMediumType(difficulty);
+          m1Given = pickMedType(ov.m1Given);
+          m2Given = pickMedType(ov.m2Given);
           if (subType === 'find_n2' || subType === 'find_v2') m2Given = null;
           if (subType === 'find_n1' || subType === 'find_v1') m1Given = null;
 
@@ -837,8 +847,8 @@
           const finalEffN2 = m2Given === 'v' ? C_LIGHT / v2 : n2;
 
           if (subType === 'find_theta2') {
-            const refGiven = chooseAngleRef(difficulty);
-            const refAsked = chooseAngleRef(difficulty);
+            const refGiven = pickRef(ov.refGiven);
+            const refAsked = pickRef(ov.refAsked);
             const t1Disp = toRefAngle(theta1, refGiven);
             const exactT2 = roundTo(radToDeg(Math.asin((finalEffN1 * Math.sin(degToRad(theta1))) / finalEffN2)), 1);
             const t2Disp = toRefAngle(exactT2, refAsked);
@@ -876,8 +886,8 @@
             diagMeta = { effN1: finalEffN1, effN2: finalEffN2, theta1, theta2: exactT2, refGiven, refAsked };
 
           } else if (subType === 'find_theta1') {
-            const refGiven = chooseAngleRef(difficulty);
-            const refAsked = chooseAngleRef(difficulty);
+            const refGiven = pickRef(ov.refGiven);
+            const refAsked = pickRef(ov.refAsked);
             const exactT2 = roundTo(radToDeg(Math.asin((finalEffN1 * Math.sin(degToRad(theta1))) / finalEffN2)), 1);
             const t2Disp = toRefAngle(exactT2, refGiven);
             const recomputedT1 = roundTo(radToDeg(Math.asin((finalEffN2 * Math.sin(degToRad(exactT2))) / finalEffN1)), 1);
@@ -917,8 +927,8 @@
 
           } else if (subType === 'find_n2' || subType === 'find_v2') {
             const isSpeed = subType === 'find_v2';
-            const ref1 = chooseAngleRef(difficulty);
-            const ref2 = chooseAngleRef(difficulty);
+            const ref1 = pickRef(ov.ref1);
+            const ref2 = pickRef(ov.ref2);
             // Recalcul propre pour garantir exactN2 >= 1.00
             let exactN2 = (finalEffN1 * Math.sin(degToRad(theta1))) / Math.sin(degToRad(theta2));
             if (exactN2 < 1.00) {
@@ -966,8 +976,8 @@
           } else {
             // find_n1 ou find_v1
             const isSpeed = subType === 'find_v1';
-            const ref1 = chooseAngleRef(difficulty);
-            const ref2 = chooseAngleRef(difficulty);
+            const ref1 = pickRef(ov.ref1);
+            const ref2 = pickRef(ov.ref2);
             let exactN1 = (finalEffN2 * Math.sin(degToRad(theta2))) / Math.sin(degToRad(theta1));
             if (exactN1 < 1.00) {
               theta1 = roundTo(radToDeg(Math.asin(Math.min(0.95, finalEffN2 * Math.sin(degToRad(theta2)) / 1.05))), 1);
@@ -1023,8 +1033,8 @@
           v1 = roundTo(C_LIGHT / n1, 2);
           v2 = roundTo(C_LIGHT / n2, 2);
 
-          m1Given = chooseGivenMediumType(difficulty);
-          m2Given = chooseGivenMediumType(difficulty);
+          m1Given = pickMedType(ov.m1Given);
+          m2Given = pickMedType(ov.m2Given);
 
           const effN1 = m1Given === 'v' ? C_LIGHT / v1 : n1;
           const effN2 = m2Given === 'v' ? C_LIGHT / v2 : n2;
@@ -1046,8 +1056,8 @@
           const maxT1 = Math.min(80, Math.max(minT1 + 5, 78));
           const theta1 = randFloat(minT1, maxT1, 1);
 
-          const refGiven = chooseAngleRef(difficulty);
-          const refAsked = chooseAngleRef(difficulty);
+          const refGiven = pickRef(ov.refGiven);
+          const refAsked = pickRef(ov.refAsked);
           const t1Disp = toRefAngle(theta1, refGiven);
           const tResDisp = toRefAngle(theta1, refAsked);
 
@@ -1095,8 +1105,8 @@
           v1 = roundTo(C_LIGHT / n1, 2);
           v2 = roundTo(C_LIGHT / n2, 2);
 
-          m1Given = chooseGivenMediumType(difficulty);
-          m2Given = chooseGivenMediumType(difficulty);
+          m1Given = pickMedType(ov.m1Given);
+          m2Given = pickMedType(ov.m2Given);
           if (subType === 'find_n2_from_c' || subType === 'find_v2_from_c') m2Given = null;
           if (subType === 'find_n1_from_c' || subType === 'find_v1_from_c') m1Given = null;
 
@@ -1114,7 +1124,7 @@
           const thetaC = roundTo(radToDeg(Math.asin(effN2 / effN1)), 1);
 
           if (subType === 'find_theta_c') {
-            const refAsked = chooseAngleRef(difficulty);
+            const refAsked = pickRef(ov.refAsked);
             const tcDisp = toRefAngle(thetaC, refAsked);
 
             answerKind = 'angle';
@@ -1148,7 +1158,7 @@
 
           } else if (subType === 'find_n2_from_c' || subType === 'find_v2_from_c') {
             const isSpeed = subType === 'find_v2_from_c';
-            const refGiven = chooseAngleRef(difficulty);
+            const refGiven = pickRef(ov.refGiven);
             let exactN2 = roundTo(effN1 * Math.sin(degToRad(thetaC)), 2);
             if (exactN2 < 1.00) exactN2 = 1.00;
             const exactV2 = roundTo(C_LIGHT / exactN2, 2);
@@ -1191,7 +1201,7 @@
           } else {
             // find_n1_from_c ou find_v1_from_c
             const isSpeed = subType === 'find_v1_from_c';
-            const refGiven = chooseAngleRef(difficulty);
+            const refGiven = pickRef(ov.refGiven);
             const exactN1 = roundTo(effN2 / Math.sin(degToRad(thetaC)), 2);
             const exactV1 = roundTo(C_LIGHT / exactN1, 2);
             n1 = exactN1;
@@ -1302,7 +1312,16 @@
       }
 
       function createNewQuestion(overrides, replaceIfFresh) {
-        const problem = generateProblem(state.filters, overrides);
+        let problem = generateProblem(state.filters, overrides);
+        if (overrides && overrides.previousData) {
+          const prev = overrides.previousData;
+          for (let tries = 0; tries < 10; tries++) {
+            const samePair = problem.n1 === prev.n1 && problem.n2 === prev.n2;
+            const sameExpected = Math.abs(problem.expectedValue - prev.expectedValue) < 0.05;
+            if (!samePair && !sameExpected) break;
+            problem = generateProblem(state.filters, overrides);
+          }
+        }
         const entry = {
           problem,
           answerInput: '',
@@ -2240,10 +2259,23 @@
           return;
         }
         const p = entry.problem;
+        const meta = p.meta || {};
         createNewQuestion({
+          mode: p.mode,
           topic: p.topic,
           subType: p.subType,
           difficulty: p.difficulty,
+          m1Given: p.m1Given,
+          m2Given: p.m2Given,
+          refGiven: meta.refGiven,
+          refAsked: meta.refAsked,
+          ref1: meta.ref1,
+          ref2: meta.ref2,
+          previousData: {
+            n1: p.n1,
+            n2: p.n2,
+            expectedValue: p.expectedValue,
+          },
         });
       });
 
