@@ -879,7 +879,7 @@
               steps.push(`Conversion par rapport à la normale : θ₁ = 90° − ${fmtFr(t1Disp, 1)}° = <strong>${fmtFr(theta1, 1)}°</strong>.`);
             }
             steps.push(`Loi de Snell-Descartes : sin(θ₂) = (n₁ / n₂)·sin(θ₁) = (${fmtFr(finalEffN1, 2)} / ${fmtFr(finalEffN2, 2)})·sin(${fmtFr(theta1, 1)}°) ≈ <strong>${fmtFr((finalEffN1 * Math.sin(degToRad(theta1))) / finalEffN2, 3)}</strong> ≤ 1 → le rayon passe dans le <strong>milieu 2</strong> (réfraction).`);
-            steps.push(`θ₂ = arcsin(...) = <strong>${fmtFr(exactT2, 1)}°</strong> (par rapport à la normale).`);
+            steps.push(`θ₂ = sin⁻¹(...) = <strong>${fmtFr(exactT2, 1)}°</strong> (par rapport à la normale).`);
             if (refAsked === 'dioptre') {
               steps.push(`Angle demandé par rapport au dioptre : α₂ = 90° − ${fmtFr(exactT2, 1)}° = <strong>${fmtFr(t2Disp, 1)}°</strong>.`);
             }
@@ -919,7 +919,7 @@
               steps.push(`Conversion par rapport à la normale : θ₂ = 90° − ${fmtFr(t2Disp, 1)}° = <strong>${fmtFr(exactT2, 1)}°</strong>.`);
             }
             steps.push(`Loi de Snell-Descartes : sin(θ₁) = (n₂ / n₁)·sin(θ₂) = (${fmtFr(finalEffN2, 2)} / ${fmtFr(finalEffN1, 2)})·sin(${fmtFr(exactT2, 1)}°).`);
-            steps.push(`θ₁ = arcsin(...) = <strong>${fmtFr(recomputedT1, 1)}°</strong> (par rapport à la normale).`);
+            steps.push(`θ₁ = sin⁻¹(...) = <strong>${fmtFr(recomputedT1, 1)}°</strong> (par rapport à la normale).`);
             if (refAsked === 'dioptre') {
               steps.push(`Par rapport au dioptre : α₁ = 90° − ${fmtFr(recomputedT1, 1)}° = <strong>${fmtFr(t1Disp, 1)}°</strong>.`);
             }
@@ -1086,7 +1086,7 @@
           if (refGiven === 'dioptre') {
             steps.push(`Conversion par rapport à la normale : θ₁ = 90° − ${fmtFr(t1Disp, 1)}° = <strong>${fmtFr(theta1, 1)}°</strong>.`);
           }
-          steps.push(`Vérification de l'angle critique : θc = arcsin(n₂ / n₁) = arcsin(${fmtFr(safeN2, 2)} / ${fmtFr(safeN1, 2)}) = <strong>${fmtFr(thetaC, 1)}°</strong>.`);
+          steps.push(`Vérification de l'angle critique : θc = sin⁻¹(n₂ / n₁) = sin⁻¹(${fmtFr(safeN2, 2)} / ${fmtFr(safeN1, 2)}) = <strong>${fmtFr(thetaC, 1)}°</strong>.`);
           steps.push(`Comme n₁ > n₂ et θ₁ (${fmtFr(theta1, 1)}°) > θc (${fmtFr(thetaC, 1)}°), il y a <strong>réflexion totale interne</strong> : le rayon reste dans le <strong>milieu 1</strong>.`);
           steps.push(`Par la loi de la réflexion : θr = θ₁ = <strong>${fmtFr(theta1, 1)}°</strong> (par rapport à la normale).`);
           if (refAsked === 'dioptre') {
@@ -1150,7 +1150,7 @@
             if (m1Given === 'v') steps.push(`Indice du milieu 1 : n₁ = c / v₁ = 3,00 / ${fmtFr(v1, 2)} ≈ <strong>${fmtFr(effN1, 2)}</strong>.`);
             if (m2Given === 'v') steps.push(`Indice du milieu 2 : n₂ = c / v₂ = 3,00 / ${fmtFr(v2, 2)} ≈ <strong>${fmtFr(effN2, 2)}</strong>.`);
             steps.push(`Condition d'angle critique (θ₂ = 90°) : sin(θc) = n₂ / n₁ = ${fmtFr(effN2, 2)} / ${fmtFr(effN1, 2)} ≈ <strong>${fmtFr(effN2 / effN1, 3)}</strong>.`);
-            steps.push(`θc = arcsin(${fmtFr(effN2 / effN1, 3)}) = <strong>${fmtFr(thetaC, 1)}°</strong> (par rapport à la normale).`);
+            steps.push(`θc = sin⁻¹(${fmtFr(effN2 / effN1, 3)}) = <strong>${fmtFr(thetaC, 1)}°</strong> (par rapport à la normale).`);
             if (refAsked === 'dioptre') {
               steps.push(`Angle demandé par rapport au dioptre : αc = 90° − ${fmtFr(thetaC, 1)}° = <strong>${fmtFr(tcDisp, 1)}°</strong>.`);
             }
